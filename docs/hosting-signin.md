@@ -1,4 +1,4 @@
-# Sign in with BananaWiki Hosting
+# Sign in with E-PEEL
 
 BananaChat can let people sign in with their
 [BananaWiki Hosting](https://hosting.bananawiki.com) account. BananaChat is
@@ -6,6 +6,16 @@ an OAuth 2.0 client of the hosting portal (authorization code with PKCE),
 following the BananaSuite sign-in contract. BananaChat keeps its own
 accounts: a hosting account is *connected* to one BananaChat account, and
 that account's role, limits, two-step verification and data stay here.
+
+Signing in this way is called **E-PEEL**, short for Electronic Pass for Entry,
+Enrolment and Login. E-PEEL is the authentication service behind the portal's
+OAuth 2.0 sign-in. Using it is optional: it is off until you set it up below.
+It has no accounts of its own: it works with the accounts, passwords, two-step
+codes and database of BananaWiki Hosting, so people sign in with the
+credentials they use on the portal and BananaChat never sees the password.
+BananaChat says E-PEEL for the sign-in (the button, with the long name
+underneath, and its messages) and BananaWiki Hosting for the portal and its
+accounts.
 
 ## Setting it up
 
@@ -39,8 +49,8 @@ that account's role, limits, two-step verification and data stay here.
 | Mode | Sign-in page | Sign-up |
 | --- | --- | --- |
 | **Local accounts only** (`local`, the default) | Username and password, as before. The hosting pages answer 404. | As before. |
-| **Both** (`both`) | The password form and **Sign in with BananaWiki Hosting**. | The hosting button (the first sign-in creates the account); `/signup` still works for invitation links. |
-| **BananaWiki Hosting accounts only** (`hosting`) | Only **Sign in with BananaWiki Hosting**; passwords are refused. | The hosting button (the first sign-in creates the account); `/signup` (and invitation links) lead to it. |
+| **Both** (`both`) | The password form and **Sign in with E-PEEL**. | The hosting button (the first sign-in creates the account); `/signup` still works for invitation links. |
+| **BananaWiki Hosting accounts only** (`hosting`) | Only **Sign in with E-PEEL**; passwords are refused. | The hosting button (the first sign-in creates the account); `/signup` (and invitation links) lead to it. |
 
 Without a complete configuration the mode in force is always `local`, whatever
 is saved; the setting is shown disabled with the reason. Changing the mode asks
@@ -60,7 +70,7 @@ for the rest:
   offers no new account, invitation-only sign-up asks for an invitation code
   (in hosting-only mode an invitation link carries its code along), and accounts made per address
   and hour count as on the sign-up page. The new account gets a random
-  password nobody knows; it signs in through BananaWiki Hosting.
+  password nobody knows; it signs in through E-PEEL.
 - **Connect an existing account** (the button "I already have an account
   here" opens its form), proven with its username and password, and its
   two-step code when it uses two-step verification. Wrong passwords count
@@ -106,14 +116,14 @@ signed in. The account works on the portal, on every hosted wiki and here.
 
 **Account → Security → Sign-in methods** shows, in one place:
 
-- **BananaWiki Hosting**: connected as *name* since *date*, or **Connect**
+- **E-PEEL**: connected as *name* since *date*, or **Connect**
   (with the password; it then continues on the portal and is refused when that
   hosting account is connected to someone else). **Disconnect** needs a
   password of the account's own and a mode other than hosting-only; the page
   says why otherwise.
 - **Password**: **Change**, or **Set password** for an account made through
-  BananaWiki Hosting (it has no password of its own,
-  `users.password_set = 0`), after confirming with BananaWiki Hosting.
+  E-PEEL (it has no password of its own,
+  `users.password_set = 0`), after confirming with E-PEEL.
 - **Two-step verification**: set up or turn off, with the note that codes are
   asked after password sign-ins. An account without a password sets one first.
 
@@ -124,12 +134,12 @@ and can remove it there or on the linking page (audited as
 `admin.user_hosting_unlink`; that account is signed out everywhere and
 connects again, with its password, at its next hosting sign-in).
 
-## Confirming with BananaWiki Hosting
+## Confirming with E-PEEL
 
 Wherever BananaChat asks for the password before a sensitive change (the
 password, two-step verification, disconnecting, deleting all chats or the
 account, and the administrators' confirmed actions), a connected account can
-choose **Confirm with BananaWiki Hosting** instead; an account without a
+choose **Confirm with E-PEEL** instead; an account without a
 password of its own sees only this. BananaChat sends the person to the portal
 with `prompt=login` and `max_age=0` (a fresh sign-in, the portal's two-step
 step included), with a `state` bound to the account and the browser session
@@ -176,14 +186,14 @@ BananaWiki Hosting, its wikis, BananaChat and BananaGit sign in and out together
 
 - **Stay signed in** on the sign-in page keeps the session for `BC_REMEMBER_DAYS` (30) days without use,
   across browser restarts; without it the cookie ends with the browser and the session after
-  `BC_SESSION_DAYS`. A BananaWiki Hosting sign-in follows the choice made on the portal's sign-in page (its
+  `BC_SESSION_DAYS`. An E-PEEL sign-in follows the choice made on the portal's sign-in page (its
   `keep_signed_in` claim), so it is made once for every app.
-- **Signing out** of an account connected to BananaWiki Hosting signs it out of everything: BananaChat asks
+- **Signing out** of an account connected to E-PEEL signs it out of everything: BananaChat asks
   the portal (`POST /oauth/signout` with the app's client id and secret), which ends the account's portal
   sessions and tells every wiki and app it signed in to.
 - **Signing out of the portal, a wiki or BananaGit** reaches BananaChat through the portal's list of
   sign-outs (`GET /oauth/signouts`, read every minute by the `hosting-signouts` background job): the account's
-  sessions that BananaWiki Hosting started before the sign-out end. Sessions started with a password here stay,
+  sessions that E-PEEL started before the sign-out end. Sessions started with a password here stay,
   as on the wikis and BananaGit. A portal from before this feature has no list; nothing happens then.
 - **Deleting the portal account** reaches BananaChat the same way, and its account here loses its link
   within a minute (reason `deleted`): it stays as an ordinary account, signing in with its password here if it
@@ -206,7 +216,7 @@ Nothing needs configuring beyond the three `BC_HOSTING_OAUTH_*` settings.
 
 ## Linking accounts (administrators)
 
-**Admin → Users → BananaWiki Hosting** lists every account with its link and
+**Admin → Users → E-PEEL** lists every account with its link and
 connects accounts in bulk. It always shows a preview first:
 
 - Rules: one account; every account to the hosting account with the **same
@@ -258,9 +268,9 @@ addresses, so no notice email is sent.
   Removing `BC_HOSTING_OAUTH_*` and restarting also brings back password
   sign-in (`local`).
 
-Accounts created through BananaWiki Hosting have no password they know. In
-`both` mode they can only sign in with BananaWiki Hosting until they set a
-password (Account → Security, after confirming with BananaWiki Hosting); an
+Accounts created through E-PEEL have no password they know. In
+`both` mode they can only sign in with E-PEEL until they set a
+password (Account → Security, after confirming with E-PEEL); an
 administrator can also give one a password (Admin → Users → Reset password).
 Accounts made that way before schema version 33 are recognised from the audit
 log.

@@ -25,7 +25,12 @@ Sign-in stays as it was (*Local accounts only*) until an administrator chooses
 another mode, and the Konami code's banana shower stays the only easter egg
 typed on the keyboard until an administrator adds others.
 
-- **Optional: sign in with BananaWiki Hosting.** Register an app on the portal
+- **E-PEEL** is what signing in through the hosting portal is called
+  (Electronic Pass for Entry, Enrolment and Login). It is a name only: the
+  settings (`BC_HOSTING_OAUTH_*`, the sign-in mode `hosting`), the addresses
+  and the stored links are the same, and the portal is still BananaWiki
+  Hosting.
+- **Optional: sign in with E-PEEL.** Register an app on the portal
   with the redirect URI `https://<site>/login/hosting/callback`, set
   `BC_HOSTING_OAUTH_URL`, `BC_HOSTING_OAUTH_CLIENT_ID` and
   `BC_HOSTING_OAUTH_CLIENT_SECRET`, restart, and choose the mode in
@@ -33,15 +38,15 @@ typed on the keyboard until an administrator adds others.
   reverse proxy, check that the redirect URI shown there starts with your
   public `https://` address (`BC_PROXY_MODE=1`).
 - Before choosing *BananaWiki Hosting accounts only*, connect every active
-  administrator's account (Account → Security, or Admin → Users → BananaWiki
-  Hosting); the switch is refused otherwise. If administrators are ever locked out, use
+  administrator's account (Account → Security, or Admin → Users → E-PEEL);
+  the switch is refused otherwise. If administrators are ever locked out, use
   `/login/recovery` or run `python -m bananachat.manage signin-mode both` on the
   server as the service's user.
 - **Hosting sign-ins no longer ask for BananaChat's two-step code** (the
   portal asks for its own). Hosting administrators acting as a person can sign
   in as that person's connected account unless you turn off **Allow hosting
   administrators to sign in as users** (Settings → Sign-in); the portal's own
-  setting is off by default. Confirming with BananaWiki Hosting needs a portal
+  setting is off by default. Confirming with E-PEEL needs a portal
   that sends `auth_time`; until then people keep confirming with their
   password.
 - **Optional: the linking tool's account lookup** needs a portal API token with

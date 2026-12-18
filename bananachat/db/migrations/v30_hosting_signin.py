@@ -1,4 +1,4 @@
-"""Version 30: sign in with BananaWiki Hosting.
+"""Version 30: sign in with E-PEEL.
 
 ``hosting_links`` connects an account to one BananaWiki Hosting account, by
 the portal's stable account id (``sub``), never by user name or email: each

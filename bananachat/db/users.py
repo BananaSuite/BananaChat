@@ -175,7 +175,7 @@ def create(username: str, password_hash: str, *, role: str = "user", invite_code
            password_set: bool = True) -> str:
     """Insert a user; must run inside ``db.transaction()`` when combined with other writes.
 
-    *password_set* is False for an account whose password nobody knows (made through BananaWiki Hosting).
+    *password_set* is False for an account whose password nobody knows (made through E-PEEL).
     """
     if role not in ROLES:
         raise ValueError("Unknown role.")
@@ -255,7 +255,7 @@ def set_password(user_id: str, password_hash: str, *, keep_session: str | None =
 
 
 def has_password(user) -> bool:
-    """False for an account made through BananaWiki Hosting that never set a password of its own."""
+    """False for an account made through E-PEEL that never set a password of its own."""
     try:
         return bool(user["password_set"])
     except (IndexError, KeyError):
@@ -526,7 +526,7 @@ def mark_session_verified(id_hash: str | None) -> None:
 
 
 def mark_session_hosting_confirmed(id_hash: str | None) -> None:
-    """Record that this login session just confirmed with a fresh BananaWiki Hosting sign-in.
+    """Record that this login session just confirmed with a fresh E-PEEL sign-in.
 
     It counts as a confirmation for the administrator actions too (``verified_at``).
     """
@@ -537,7 +537,7 @@ def mark_session_hosting_confirmed(id_hash: str | None) -> None:
 
 
 def session_hosting_confirmed_within(id_hash: str | None, seconds: int) -> bool:
-    """True when the session confirmed with BananaWiki Hosting in the last *seconds*."""
+    """True when the session confirmed with E-PEEL in the last *seconds*."""
     if not id_hash:
         return False
     return bool(db.one("SELECT 1 FROM auth_sessions WHERE id_hash=? AND expires_at>? AND hosting_confirmed_at>?",

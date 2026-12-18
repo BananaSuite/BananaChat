@@ -3,7 +3,7 @@
 {% block title %}{{ t("two_step.title") }}{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/account.css') }}">{% endblock %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
-{#- The password (or a confirmation with BananaWiki Hosting in the last ten minutes) and a code from the app (or a
+{#- The password (or a confirmation with E-PEEL in the last ten minutes) and a code from the app (or a
     recovery code) confirm every change; *id* keeps the fields apart. -#}
 {% macro confirm_fields(id, code_label) -%}
 <input type="text" name="username" autocomplete="username" value="{{ user.username }}" hidden>

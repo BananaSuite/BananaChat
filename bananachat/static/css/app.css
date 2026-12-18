@@ -734,7 +734,9 @@ dialog.wide { width: min(760px, calc(100vw - 2rem)); }
 .auth-or { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; color: var(--text-faint); font: var(--label);
   letter-spacing: var(--label-tracking); text-transform: uppercase; }
 .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
-/* The first sign-in with BananaWiki Hosting: a button opens the form connecting an account that already exists here. */
+/* Under "Sign in with E-PEEL": what the name stands for. */
+.auth-service { margin: .4rem 0 0; text-align: center; }
+/* The first sign-in with E-PEEL: a button opens the form connecting an account that already exists here. */
 .hosting-existing { margin-top: 1rem; }
 .hosting-existing > summary { list-style: none; }
 .hosting-existing > summary::-webkit-details-marker { display: none; }

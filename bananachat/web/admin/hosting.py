@@ -1,9 +1,9 @@
-"""BananaWiki Hosting links in the administration (B of the BananaSuite sign-in contract).
+"""E-PEEL links in the administration (B of the BananaSuite sign-in contract).
 
 * ``/admin/users/<id>/hosting/unlink``: removes one account's link (audited) and signs the account out
   everywhere: its sessions may have come through that link. The person can connect again (with the
   account's password) on their next hosting sign-in. An administrator cannot remove their own link while
-  only BananaWiki Hosting signs in.
+  only E-PEEL signs in.
 * ``/admin/users/hosting``: every account with its link state, the linking tool and the switch to
   hosting-only sign-in (refused while an active administrator is not linked, see
   ``settings.hosting_only_problem``).
@@ -89,13 +89,13 @@ def unlink(user_id):
                     "Choose another sign-in mode first.", back_to[0], **back_to[1])
     removed = hosting_links.remove(user_id)
     if removed is None:
-        flash(f"{user['username']} is not connected to BananaWiki Hosting.", "info")
+        flash(f"{user['username']} is not connected to E-PEEL.", "info")
         return back(back_to[0], **back_to[1])
     if user_id != me()["id"]:
         users.revoke_sessions(user_id)
     audit("user_hosting_unlink", user["username"], {"portal_username": removed["portal_username"],
                                                     "sub": removed["account_id"]})
-    flash(f"{user['username']} is no longer connected to BananaWiki Hosting"
+    flash(f"{user['username']} is no longer connected to E-PEEL"
           + ("." if user_id == me()["id"] else " and was signed out everywhere."), "success")
     return back(back_to[0], **back_to[1])
 
@@ -280,7 +280,7 @@ def _preview(inputs: dict, status: int = 200):
 @security.rate_limit("admin-hosting-links", LINK_REQUESTS_PER_MINUTE, 60, per_user=True)
 def preview():
     if not hosting_signin.configured():
-        return fail("Sign-in with BananaWiki Hosting is not configured.", "admin.hosting_links")
+        return fail("Sign-in with E-PEEL is not configured.", "admin.hosting_links")
     inputs = None
     try:
         inputs = _inputs()
@@ -307,7 +307,7 @@ class _Changed(Exception):
 @security.rate_limit("admin-hosting-links", LINK_REQUESTS_PER_MINUTE, 60, per_user=True)
 def apply():
     if not hosting_signin.configured():
-        return fail("Sign-in with BananaWiki Hosting is not configured.", "admin.hosting_links")
+        return fail("Sign-in with E-PEEL is not configured.", "admin.hosting_links")
     try:
         inputs = _inputs()
         if not _reauth.confirmed():
@@ -343,7 +343,7 @@ def apply():
         audit("hosting_link", row.local, {"rule": RULE_LABELS[inputs["rule"]], "sub": row.sub,
                                           "portal_username": row.portal_username})
     count = len(chosen)
-    flash(f"Linked {count} account{'s' if count != 1 else ''} to BananaWiki Hosting.", "success")
+    flash(f"Linked {count} account{'s' if count != 1 else ''} to E-PEEL.", "success")
     return back("admin.hosting_links")
 
 
@@ -352,9 +352,9 @@ def apply():
 @bp.post("/users/hosting/hosting-only", endpoint="hosting_only")
 @admin_required
 def hosting_only():
-    """Only BananaWiki Hosting signs in from now on: refused while an active administrator is not linked."""
+    """Only E-PEEL signs in from now on: refused while an active administrator is not linked."""
     if not hosting_signin.configured():
-        return fail("Sign-in with BananaWiki Hosting is not configured.", "admin.hosting_links")
+        return fail("Sign-in with E-PEEL is not configured.", "admin.hosting_links")
     before = hosting_signin.stored_mode()
     if before == "hosting":
         flash("Only BananaWiki Hosting accounts sign in already.", "info")

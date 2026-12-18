@@ -1,4 +1,4 @@
-"""Sign in with BananaWiki Hosting: the flow, the first sign-in's connect page, the account link and the
+"""Sign in with E-PEEL: the flow, the first sign-in's connect page, the account link and the
 administrators' recovery sign-in.
 
 * ``/login/hosting/start`` and ``/login/hosting/callback``: the OAuth flow (see services.hosting_signin).
@@ -12,7 +12,7 @@ administrators' recovery sign-in.
   is taken, an invitation is needed). Never while acting.
 * ``/login/hosting/connect``: the first sign-in of a portal account here. It creates a new account
   (``/login/hosting/create``, under the sign-up policy, with an unusable random password and
-  ``password_set`` 0: it can set one later, after confirming with BananaWiki Hosting) or connects
+  ``password_set`` 0: it can set one later, after confirming with E-PEEL) or connects
   one that exists, proven with its password (``/login/hosting/connect-existing``) and its two-step code
   (``/login/hosting/connect/code``). Nothing is ever matched by user name or email.
 * ``/account/hosting/link`` and ``/account/hosting/unlink``: from the account page, with the password
@@ -65,11 +65,11 @@ def _t(key, **params):
 
 @bp.app_context_processor
 def _template_helpers():
-    return {"signin_mode": hosting_signin.effective_mode}
+    return {"signin_mode": hosting_signin.effective_mode, "epeel_long_name": hosting_signin.SERVICE_LONG_NAME}
 
 
 def _enabled(view):
-    """404 while sign-in with BananaWiki Hosting is not in force."""
+    """404 while sign-in with E-PEEL is not in force."""
     @functools.wraps(view)
     def wrapper(*args, **kwargs):
         if hosting_signin.effective_mode() == "local":
@@ -84,7 +84,7 @@ def _printable(text: str) -> str:
 
 
 def _fail(error: OAuthError, endpoint: str = "auth.login", **values):
-    log.warning("Sign-in with BananaWiki Hosting failed: %s", error)
+    log.warning("Sign-in with E-PEEL failed: %s", error)
     flash(_t(error.key), "error")
     return redirect(url_for(endpoint, **values))
 
@@ -98,7 +98,7 @@ def start():
         return redirect(url_for("core.index"))
     next_url = security.safe_next_url(request.args.get("next")) or ""
     invite = (request.args.get("invite") or "").strip()[:32]
-    # "Create an account" on the sign-in page, which only BananaWiki Hosting signs in to.
+    # "Create an account" on the sign-in page, which only E-PEEL signs in to.
     create = request.args.get("create") == "1" and hosting_signin.effective_mode() == "hosting"
     return redirect(hosting_signin.authorize_url("login", next_url=next_url, invite=invite, create=create))
 
@@ -143,7 +143,7 @@ def callback():
 
 
 def _finish(user, next_url: str, *, code_given: str | None = None):
-    """Sign *user* in after BananaWiki Hosting vouched for it.
+    """Sign *user* in after E-PEEL vouched for it.
 
     No two-step code is asked here: BananaWiki Hosting asked for its own. *code_given* names the code given
     when an existing account was connected with its password (for the administrators' audit entry).
@@ -205,7 +205,7 @@ def _audit_sign_in(user) -> None:
     if security.allow("hosting-sign-in-audit", SIGN_IN_AUDITS, SIGN_IN_AUDIT_SECONDS, key="user:" + user["id"]):
         users.audit(user, "auth.hosting_login", user["id"], ip_address=security.client_ip())
     else:
-        log.info("User %s signed in with BananaWiki Hosting without an audit entry: more than %d in %d seconds",
+        log.info("User %s signed in with E-PEEL without an audit entry: more than %d in %d seconds",
                  user["id"], SIGN_IN_AUDITS, SIGN_IN_AUDIT_SECONDS)
 
 
@@ -332,7 +332,7 @@ def _create(pending, username: str, code: str, created: list):
     user = users.get(user_id)
     users.audit(user, "auth.hosting_link", user_id, {"via": "new account", "portal_username": pending.get("username")},
                 security.client_ip())
-    log.info("New account %s through BananaWiki Hosting", username)
+    log.info("New account %s through E-PEEL", username)
     flash(_t("auth.welcome", site=g.settings.get("site_name") or PRODUCT_NAME), "success")
     return _finish(user, security.safe_next_url(pending.get("next")) or "")
 
@@ -448,7 +448,7 @@ def _account(anchor: str = "hosting"):
 
 
 def _confirmed(user) -> bool:
-    """The password typed with the form, or a confirmation with BananaWiki Hosting in the last ten minutes."""
+    """The password typed with the form, or a confirmation with E-PEEL in the last ten minutes."""
     if hosting_signin.confirmed_recently():
         return True
     confirmed = security.confirm_password(user, request.form.get("password") or "")
@@ -457,7 +457,7 @@ def _confirmed(user) -> bool:
     return bool(confirmed)
 
 
-# ----- confirming with BananaWiki Hosting -------------------------------------------------
+# ----- confirming with E-PEEL -------------------------------------------------
 
 @bp.post("/account/hosting/confirm", endpoint="confirm")
 @security.login_required
@@ -498,7 +498,7 @@ def _confirm_callback(entry, state: str):
     except OAuthError as error:
         if user is None:
             return _fail(error)
-        log.warning("Confirming with BananaWiki Hosting failed: %s", error)
+        log.warning("Confirming with E-PEEL failed: %s", error)
         flash(_t(error.key), "error")
         return redirect(next_url)
     users.mark_session_hosting_confirmed(security.current_session_hash())
@@ -588,7 +588,7 @@ def unlink():
 @bp.route("/login/recovery", methods=["GET", "POST"], endpoint="recovery")
 @security.rate_limit("login-recovery", RECOVERY_ATTEMPTS, RECOVERY_WINDOW)
 def recovery():
-    """Administrators' password sign-in while only BananaWiki Hosting signs in (not linked from anywhere)."""
+    """Administrators' password sign-in while only E-PEEL signs in (not linked from anywhere)."""
     if hosting_signin.effective_mode() != "hosting":
         abort(404)
     if security.current_user() is not None:

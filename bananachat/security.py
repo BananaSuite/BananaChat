@@ -315,7 +315,7 @@ def login(user, *, remember_language: bool = True, acting: dict | None = None,
 
     *keep_signed_in* ("Keep me signed in", here or on BananaWiki Hosting): the cookie outlives the browser and
     the session lasts ``BC_REMEMBER_DAYS`` without use; otherwise the cookie ends with the browser and the
-    session after ``BC_SESSION_DAYS``. *via_hosting*: BananaWiki Hosting signed the person in, so its
+    session after ``BC_SESSION_DAYS``. *via_hosting*: E-PEEL signed the person in, so its
     sign-outs end the session (services.hosting_signin). *acting* (``{"sub", "name", "until"}``) marks the
     session of a hosting administrator acting as *user*, which is never kept.
     """

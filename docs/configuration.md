@@ -163,12 +163,12 @@ amount per five hours; see [Architecture → Limits](architecture.md#limits).
 | `BC_ENV` | `production` | `development` downgrades some start-up checks (such as key-file permissions) to warnings. |
 | `BC_DEFAULT_LANGUAGE` | `it` | Interface language when the browser prefers none of Italian, English or German (`it`, `en` or `de`). |
 
-## Sign in with BananaWiki Hosting
+## Sign in with E-PEEL
 
 Optional: people sign in with their BananaWiki Hosting account. All three are
 needed (a missing or invalid one leaves the feature off with a warning), and
 the administrators then choose the sign-in mode in Admin → Settings → Sign-in.
-See [sign in with BananaWiki Hosting](hosting-signin.md), which also gives the
+See [sign in with E-PEEL](hosting-signin.md), which also gives the
 redirect URI to register on the portal. Two more choices are made on that
 settings page, not in the environment: whether hosting administrators acting
 as a person may sign in as them (on by default), and the portal API token of

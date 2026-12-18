@@ -1,16 +1,16 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_macros.html" import header, csrf, empty, pagination %}
 {% from "admin/_reauth.html" import reauth_field with context %}
-{% block title %}BananaWiki Hosting links{% endblock %}
+{% block title %}E-PEEL links{% endblock %}
 {% block admin_content %}
 {{ header("Users") }}
 {% set tab = "hosting" %}
 {% include "admin/_users_tabs.html" %}
 
 {% if not configured %}
-<p class="admin-empty">Sign-in with BananaWiki Hosting is not configured. Set <code>BC_HOSTING_OAUTH_URL</code>, <code>BC_HOSTING_OAUTH_CLIENT_ID</code> and <code>BC_HOSTING_OAUTH_CLIENT_SECRET</code> on the server. Existing links are below.</p>
+<p class="admin-empty">Sign-in with E-PEEL is not configured. Set <code>BC_HOSTING_OAUTH_URL</code>, <code>BC_HOSTING_OAUTH_CLIENT_ID</code> and <code>BC_HOSTING_OAUTH_CLIENT_SECRET</code> on the server. Existing links are below.</p>
 {% else %}
-<p class="muted">{{ summary.linked | number }} of {{ summary.users | number }} account{{ "s" if summary.users != 1 }} {{ "is" if summary.linked == 1 else "are" }} connected to BananaWiki Hosting.
+<p class="muted">{{ summary.linked | number }} of {{ summary.users | number }} account{{ "s" if summary.users != 1 }} {{ "is" if summary.linked == 1 else "are" }} connected to E-PEEL.
   {%- if summary.admins_unlinked %} {{ summary.admins_unlinked }} active administrator{{ "s are" if summary.admins_unlinked != 1 else " is" }} not.{% endif %}
   Sign-in mode: {{ {"local": "local accounts only", "both": "both", "hosting": "BananaWiki Hosting accounts only"}[mode] }} (<a href="{{ url_for('admin.settings', _anchor='sign-in') }}">Settings</a>).</p>
 
@@ -63,7 +63,7 @@
       {% for row in rows %}
         <tr>
           <td class="cell-full"><strong>{{ row.local }}</strong>{% if row.role == "admin" %} <span class="badge">administrator</span>{% endif %}</td>
-          <td data-label="BananaWiki Hosting:">{{ row.portal_username or row.target }}{% if row.sub %} <span class="muted small mono">{{ row.sub }}</span>{% endif %}</td>
+          <td data-label="E-PEEL:">{{ row.portal_username or row.target }}{% if row.sub %} <span class="muted small mono">{{ row.sub }}</span>{% endif %}</td>
           <td data-label="Result:"><span class="badge {{ badges[row.status] }}">{{ labels[row.status] }}</span>{% if row.reason %} <span class="small">{{ row.reason }}</span>{% endif %}</td>
         </tr>
       {% endfor %}
@@ -72,7 +72,7 @@
   </div>
   {% endif %}
   {% if counts.will_link %}
-  <form method="post" action="{{ url_for('admin.hosting_link_apply') }}" class="stack mt-2" data-busy data-confirm="Link {{ counts.will_link }} account{{ 's' if counts.will_link != 1 }} to BananaWiki Hosting?">
+  <form method="post" action="{{ url_for('admin.hosting_link_apply') }}" class="stack mt-2" data-busy data-confirm="Link {{ counts.will_link }} account{{ 's' if counts.will_link != 1 }} to E-PEEL?">
     {{ csrf() }}
     <input type="hidden" name="rule" value="{{ inputs.rule }}">
     <input type="hidden" name="column" value="{{ inputs.column }}">
@@ -99,7 +99,7 @@
   {% else %}
   <form method="post" action="{{ url_for('admin.hosting_only') }}" class="stack" data-busy data-confirm="Turn off password sign-in? Only BananaWiki Hosting accounts will sign in.">
     {{ csrf() }}
-    <p class="hint mb-0">Every active administrator is connected. Other accounts connect with their password at their first BananaWiki Hosting sign-in.</p>
+    <p class="hint mb-0">Every active administrator is connected. Other accounts connect with their password at their first E-PEEL sign-in.</p>
     {{ reauth_field("hosting-only-reauth") }}
     <div class="form-actions"><button type="submit" class="btn">Switch to hosting-only sign-in</button></div>
   </form>
@@ -126,17 +126,17 @@
   {% if accounts %}
   <div class="table-wrap">
     <table class="table table-stack">
-      <caption class="visually-hidden">Accounts and their BananaWiki Hosting links</caption>
-      <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">BananaWiki Hosting</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <caption class="visually-hidden">Accounts and their E-PEEL links</caption>
+      <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">E-PEEL</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
       {% for account in accounts %}
         <tr>
-          <td class="cell-full"><a href="{{ url_for('admin.user_detail', user_id=account.id) }}"><strong>{{ account.username }}</strong></a>{% if account.suspended %} <span class="badge badge-danger">Suspended</span>{% endif %}{% if not account.password_set %} <span class="badge" title="Made through BananaWiki Hosting; it has no password here">No password</span>{% endif %}</td>
+          <td class="cell-full"><a href="{{ url_for('admin.user_detail', user_id=account.id) }}"><strong>{{ account.username }}</strong></a>{% if account.suspended %} <span class="badge badge-danger">Suspended</span>{% endif %}{% if not account.password_set %} <span class="badge" title="Made through E-PEEL; it has no password here">No password</span>{% endif %}</td>
           <td data-label="Role:">{% if account.role == "admin" %}Administrator{% else %}User{% endif %}</td>
-          <td data-label="BananaWiki Hosting:">{% if account.account_id %}<span class="badge badge-success">Connected</span> {{ account.portal_username or "—" }} <span class="muted small mono">{{ account.account_id }}</span> <span class="muted small">since {{ account.linked_at | datetime }}</span>{% else %}<span class="muted">Not connected</span>{% endif %}</td>
+          <td data-label="E-PEEL:">{% if account.account_id %}<span class="badge badge-success">Connected</span> {{ account.portal_username or "—" }} <span class="muted small mono">{{ account.account_id }}</span> <span class="muted small">since {{ account.linked_at | datetime }}</span>{% else %}<span class="muted">Not connected</span>{% endif %}</td>
           <td class="actions">
             {% if account.account_id and not (account.id == me_id and effective == "hosting") %}
-            <form method="post" action="{{ url_for('admin.user_hosting_unlink', user_id=account.id) }}" data-confirm="Remove the BananaWiki Hosting link of {{ account.username }}{% if account.id != me_id %} and sign them out everywhere{% endif %}?{% if not account.password_set %} The account has no password here: it can't sign in again until it is linked again or given a password.{% endif %}" data-confirm-danger>
+            <form method="post" action="{{ url_for('admin.user_hosting_unlink', user_id=account.id) }}" data-confirm="Remove the E-PEEL link of {{ account.username }}{% if account.id != me_id %} and sign them out everywhere{% endif %}?{% if not account.password_set %} The account has no password here: it can't sign in again until it is linked again or given a password.{% endif %}" data-confirm-danger>
               {{ csrf() }}<input type="hidden" name="return_to" value="links">
               <button type="submit" class="btn btn-sm" aria-label="Unlink {{ account.username }}">Unlink</button>
             </form>

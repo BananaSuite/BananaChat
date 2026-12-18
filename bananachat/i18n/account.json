@@ -479,7 +479,7 @@
   "account.password_is_set": "Set",
   "account.password_not_set": "Not set",
   "account.set_password": "Set password",
-  "account.password_set_intro": "You sign in with BananaWiki Hosting and have no password here. Set one to also sign in with your username.",
+  "account.password_set_intro": "You sign in with E-PEEL and have no password here. Set one to also sign in with your username.",
   "account.password_set_done": "Your password is set."
  },
  "it": {
@@ -962,7 +962,7 @@
   "account.password_is_set": "Impostata",
   "account.password_not_set": "Non impostata",
   "account.set_password": "Imposta password",
-  "account.password_set_intro": "Accedi con BananaWiki Hosting e qui non hai una password. Impostane una per accedere anche con il nome utente.",
+  "account.password_set_intro": "Accedi con E-PEEL e qui non hai una password. Impostane una per accedere anche con il nome utente.",
   "account.password_set_done": "La password è impostata."
  },
  "de": {
@@ -1445,7 +1445,7 @@
   "account.password_is_set": "Festgelegt",
   "account.password_not_set": "Nicht festgelegt",
   "account.set_password": "Passwort festlegen",
-  "account.password_set_intro": "Du meldest dich mit BananaWiki Hosting an und hast hier kein Passwort. Lege eines fest, um dich auch mit deinem Benutzernamen anzumelden.",
+  "account.password_set_intro": "Du meldest dich mit E-PEEL an und hast hier kein Passwort. Lege eines fest, um dich auch mit deinem Benutzernamen anzumelden.",
   "account.password_set_done": "Dein Passwort ist festgelegt."
  }
 }

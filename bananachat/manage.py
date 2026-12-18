@@ -8,8 +8,8 @@
   who held a session may have created one; the person creates new ones), and
   it is recorded in the audit log (``operator.user_two_step_reset``, by
   "server operator").
-* ``signin-mode [local|both|hosting]`` shows the sign-in mode (BananaWiki
-  Hosting, see docs/hosting-signin.md), or sets it: for an operator who must
+* ``signin-mode [local|both|hosting]`` shows the sign-in mode (E-PEEL,
+  see docs/hosting-signin.md), or sets it: for an operator who must
   undo hosting-only sign-in that locked the administrators out
   (``signin-mode both``). A change is recorded in the audit log
   (``operator.signin_mode``). ``"effective"`` is the mode in force with the

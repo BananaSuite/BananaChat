@@ -102,7 +102,7 @@ def login():
     if request.method == "GET":
         return _render("auth/login.html", next_url=next_url)
     if hosting_signin.effective_mode() == "hosting":
-        # Only BananaWiki Hosting signs in; administrators have the recovery page (web.hosting).
+        # Only E-PEEL signs in; administrators have the recovery page (web.hosting).
         flash(_t("hosting.password_disabled"), "error")
         return _render("auth/login.html", 403, next_url=next_url)
 
@@ -198,7 +198,7 @@ def check_password(username: str, password: str, *, accept=None):
     """The account *username* when *password* is its own, counted and limited like a sign-in, else :class:`Refused`.
 
     For the forms that prove an account with its password outside the sign-in form (connecting an
-    account to BananaWiki Hosting, the administrators' recovery sign-in). *accept* (a function of the
+    account to E-PEEL, the administrators' recovery sign-in). *accept* (a function of the
     account) can turn a right password away; it then counts and reads as a wrong one, so the answer
     tells nothing about the account. A suspended account is refused after a right password, as at sign-in.
     """
@@ -238,8 +238,8 @@ def allow_attempt(user, device: str | None) -> bool:
 def start_session(user, method: str, *, keep_signed_in: bool = False, via_hosting: bool = False) -> None:
     """Sign *user* in, inside the caller's transaction; the session counts as just confirmed.
 
-    *keep_signed_in*: "Keep me signed in" was ticked here, or on BananaWiki Hosting; *via_hosting*: BananaWiki
-    Hosting signed the person in (security.login).
+    *keep_signed_in*: "Keep me signed in" was ticked here, or on BananaWiki Hosting; *via_hosting*: E-PEEL
+    signed the person in (security.login).
     """
     users.touch_login(user["id"])
     security.login(user, keep_signed_in=keep_signed_in, via_hosting=via_hosting)
@@ -258,7 +258,7 @@ def landing(user, next_url: str | None) -> str:
 
 # ----- two-step verification ------------------------------------------------
 
-# How the first step was passed: the password form, BananaWiki Hosting, or the administrators' recovery page.
+# How the first step was passed: the password form, E-PEEL, or the administrators' recovery page.
 FIRST_STEPS = ("password", "hosting", "recovery")
 
 
@@ -365,7 +365,7 @@ def signup():
         flash(_t("auth.signup_closed"), "info")
         return redirect(url_for("auth.login"))
     if hosting_signin.effective_mode() == "hosting":
-        # New accounts are made on the connect page after signing in with BananaWiki Hosting.
+        # New accounts are made on the connect page after signing in with E-PEEL.
         return redirect(url_for("hosting.start", invite=request.values.get("invite", "")[:32] or None))
     if request.method == "GET":
         return _render("auth/signup.html", signup_mode=mode, invite=request.args.get("invite", "")[:32])
@@ -491,7 +491,7 @@ def logout():
         if security.current_user() is None:
             return redirect(url_for("auth.login"))
         return _render("auth/logout.html")
-    # An account linked to BananaWiki Hosting is signed out of the whole suite (the portal, its wikis, BananaGit
+    # An account linked to E-PEEL is signed out of the whole suite (the portal, its wikis, BananaGit
     # and this site on other devices); someone acting as the account only leaves.
     user = security.current_user()
     if user is not None and security.acting() is None:

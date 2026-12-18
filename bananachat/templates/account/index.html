@@ -75,7 +75,7 @@
       </section>
 
       <div class="account-panel section-stack" id="security">
-        {#- Sign-in methods: BananaWiki Hosting, the password and two-step codes. Sensitive changes take the password,
+        {#- Sign-in methods: E-PEEL, the password and two-step codes. Sensitive changes take the password,
             or a fresh sign-in at BananaWiki Hosting (confirm_field), and are refused while an administrator acts. -#}
         <section class="settings-section" id="sign-in-methods" aria-labelledby="sign-in-methods-title">
           <h2 id="sign-in-methods-title">{{ t("account.sign_in_methods") }}</h2>
@@ -85,13 +85,14 @@
           <p class="hint">{{ t("hosting.confirmed_notice") }}</p>
           {% endif %}
 
-          {# ----- BananaWiki Hosting ----- #}
+          {# ----- E-PEEL ----- #}
           {% if hosting_mode != "local" %}
           <div class="sign-in-method" id="hosting">
             <div class="section-header">
               <h3 id="hosting-title">{{ t("hosting.account_title") }}</h3>
               {% if hosting_link %}<span class="badge badge-success">{{ t("hosting.account_connected") }}</span>{% else %}<span class="badge">{{ t("hosting.account_not_connected") }}</span>{% endif %}
             </div>
+            <p class="hint"><span lang="en">{{ epeel_long_name }}</span>. {{ t("hosting.account_about") }}</p>
             {% if hosting_link %}
             <p>{{ t_html("hosting.account_linked", name=(hosting_link.portal_username or "—"), when=(hosting_link.linked_at | local_time)) }}</p>
             {% if hosting_mode == "hosting" %}
@@ -620,7 +621,7 @@
         </section>
       </div>
   </div>
-  {#- "Confirm with BananaWiki Hosting" buttons (confirm_field) submit this form, outside every other one. -#}
+  {#- "Confirm with E-PEEL" buttons (confirm_field) submit this form, outside every other one. -#}
   {% if can_confirm and not hosting_confirmed %}
   <form method="post" action="{{ url_for('hosting.confirm') }}" id="hosting-confirm" hidden>{{ csrf() }}</form>
   {% endif %}

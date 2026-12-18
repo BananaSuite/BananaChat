@@ -5,7 +5,7 @@ editor, ``static/banana-eggs/banana-eggs-admin.js``; :mod:`bananachat.eggs` chec
 Changing the two-step requirement for administrators or the sign-in mode, opening sign-up to everyone,
 letting hosting administrators act as users again or changing the linking tool's portal API token needs a
 recent confirmation (:mod:`._reauth`). Hosting-only sign-in needs every active administrator connected to
-BananaWiki Hosting (:func:`hosting_only_problem`). The portal API token is stored encrypted and never shown
+E-PEEL (:func:`hosting_only_problem`). The portal API token is stored encrypted and never shown
 or audited."""
 
 from __future__ import annotations
@@ -91,17 +91,17 @@ def _egg_editor(settings: dict, draft: str | None = None, errors: list | None = 
 def hosting_only_problem() -> str | None:
     """Why hosting-only sign-in cannot be switched on now (for the administrator), or None.
 
-    Every active administrator must be connected to BananaWiki Hosting, the one switching included: an
+    Every active administrator must be connected to E-PEEL, the one switching included: an
     administrator who is not could only use the recovery page afterwards.
     """
     if hosting_links.link_of(me()["id"]) is None:
-        return ("Connect your own account to BananaWiki Hosting first (Account → Security), so you can still "
+        return ("Connect your own account to E-PEEL first (Account → Security), so you can still "
                 "sign in once only BananaWiki Hosting accounts can.")
     unlinked = hosting_links.unlinked_admins()
     if unlinked:
         names = ", ".join(unlinked[:10]) + (f" and {len(unlinked) - 10} more" if len(unlinked) > 10 else "")
-        return (f"Connect every administrator to BananaWiki Hosting first. Not connected: {names}. Link them in "
-                "Users → BananaWiki Hosting, or change their role.")
+        return (f"Connect every administrator to E-PEEL first. Not connected: {names}. Link them in "
+                "Users → E-PEEL, or change their role.")
     return None
 
 

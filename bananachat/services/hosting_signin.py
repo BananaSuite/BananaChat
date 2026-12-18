@@ -1,4 +1,4 @@
-"""Sign in with BananaWiki Hosting: an OAuth 2.0 client (authorization code with PKCE) of the hosting portal.
+"""Sign in with E-PEEL: an OAuth 2.0 client (authorization code with PKCE) of the hosting portal.
 
 The contract is the portal's (PROTOCOL.md of the BananaSuite projects); the
 pages are in :mod:`bananachat.web.hosting`. The rules:
@@ -65,6 +65,13 @@ from bananachat.services import upstream
 
 log = logging.getLogger("bananachat.hosting")
 
+# What signing in through the portal is called, and what the name stands for (never translated: its capitals
+# spell the name). E-PEEL is the authentication service behind the portal's OAuth 2.0 sign-in; it has no accounts
+# of its own and works with the hosting platform's accounts, passwords, two-step codes and database. The portal and
+# its accounts keep the portal's own name, BananaWiki Hosting.
+SERVICE_NAME = "E-PEEL"
+SERVICE_LONG_NAME = "Electronic Pass for Entry, Enrolment and Login"
+
 MODES = ("local", "both", "hosting")
 PURPOSES = ("login", "link", "confirm")
 SCOPE = "profile"
@@ -77,7 +84,7 @@ SUB_MAX = 64
 PORTAL_NAME_MAX = 200
 # A confirmation accepts a portal sign-in this many seconds older than the start of the flow (clock skew).
 AUTH_TIME_SKEW = 60
-# A recent confirmation (password, code or BananaWiki Hosting) covers the session's next actions this long.
+# A recent confirmation (password, code or E-PEEL) covers the session's next actions this long.
 CONFIRM_WINDOW_SECONDS = 10 * 60
 # An acting administrator's session never lasts longer than this, whatever the portal says.
 ACT_MAX_SECONDS = 12 * 3600
@@ -402,10 +409,10 @@ def suggest_username(portal_username: str) -> str:
 
 
 # ----- one sign-out for the suite -----------------------------------------------------
-# Signing out here asks BananaWiki Hosting to sign the portal account out of everything it signed in to (the
+# Signing out here asks E-PEEL to sign the portal account out of everything it signed in to (the
 # portal, its wikis, BananaGit, this site on other devices); signing out of any of those reaches this site
 # through the portal's list of sign-outs, read every minute by :func:`apply_signouts`, which ends the sessions
-# BananaWiki Hosting started here.
+# E-PEEL started here.
 #
 # A deleted portal account (reason ``deleted``) also loses its link here: the account stays, as an ordinary
 # account of this site. When the administrator who deleted it chose to delete its accounts too
@@ -511,9 +518,9 @@ def _discard_deleted(leftovers) -> None:
 
 
 def apply_signouts() -> int:
-    """Carry out BananaWiki Hosting's sign-outs here; returns how many sessions ended.
+    """Carry out E-PEEL's sign-outs here; returns how many sessions ended.
 
-    Each event ends the BananaWiki Hosting sessions of the account linked to its portal account that started at
+    Each event ends the E-PEEL sessions of the account linked to its portal account that started at
     or before it; sessions started with a password here stay, as on the wikis and BananaGit. The event of a
     deleted portal account also removes the link, or deletes the account (see the notes above).
     A portal without the endpoint (404, an older release) is left alone; any other failure is logged and
@@ -527,12 +534,12 @@ def apply_signouts() -> int:
             status, data = _request("GET", "/oauth/signouts?" + urlencode({"after": cursor}),
                                     headers={"Authorization": _client_auth(), "Accept": "application/json"})
         except OAuthError as error:
-            log.warning("BananaWiki Hosting sign-outs could not be fetched: %s", error)
+            log.warning("E-PEEL sign-outs could not be fetched: %s", error)
             return ended
         if status == 404:
             return ended
         if status != 200 or not isinstance(data, dict) or not isinstance(data.get("events"), list):
-            log.warning("BananaWiki Hosting sign-outs could not be fetched: the portal answered %s", status)
+            log.warning("E-PEEL sign-outs could not be fetched: the portal answered %s", status)
             return ended
         latest = data.get("latest")
         if type(latest) is int and 0 <= latest < cursor:
@@ -544,7 +551,7 @@ def apply_signouts() -> int:
             continue
         events = [_signout_event(event, cursor) for event in data["events"]]
         if any(event is None for event in events):
-            log.warning("BananaWiki Hosting sign-outs refused: the portal sent an invalid event")
+            log.warning("E-PEEL sign-outs refused: the portal sent an invalid event")
             return ended
         leftovers = []
         with db.transaction():
@@ -563,7 +570,7 @@ def apply_signouts() -> int:
         if not data.get("more") or not events:
             break
     if ended:
-        log.info("BananaWiki Hosting sign-outs ended %s session(s)", ended)
+        log.info("E-PEEL sign-outs ended %s session(s)", ended)
     return ended
 
 
@@ -682,14 +689,14 @@ def lookup(usernames: list[str]) -> dict[str, list[PortalAccount]]:
 # ----- confirmations -------------------------------------------------------------------
 
 def confirmed_recently() -> bool:
-    """Whether this browser session confirmed with BananaWiki Hosting in the last ten minutes."""
+    """Whether this browser session confirmed with E-PEEL in the last ten minutes."""
     from bananachat import security
 
     return users.session_hosting_confirmed_within(security.current_session_hash(), CONFIRM_WINDOW_SECONDS)
 
 
 def can_confirm(user) -> bool:
-    """Whether *user* can confirm an action with BananaWiki Hosting: the sign-in is on, the account is linked
+    """Whether *user* can confirm an action with E-PEEL: the sign-in is on, the account is linked
     and this is not an acting administrator's session."""
     from bananachat import security
 

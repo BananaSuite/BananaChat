@@ -1,4 +1,4 @@
-"""Version 33: accounts made through BananaWiki Hosting are found as having no password of their own; the
+"""Version 33: accounts made through E-PEEL are found as having no password of their own; the
 acting and confirmation columns and the two settings start empty or at their defaults."""
 
 import json

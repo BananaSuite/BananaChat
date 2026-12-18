@@ -58,7 +58,7 @@ def check_model_recovery(app) -> None:
 
 @background.job("hosting-signouts", every=60, initial_delay=40)
 def hosting_signouts(app) -> None:
-    """Sign-outs from BananaWiki Hosting: signing out of the portal, a wiki or BananaGit ends the sessions here."""
+    """Sign-outs from E-PEEL: signing out of the portal, a wiki or BananaGit ends the sessions here."""
     from bananachat.services import hosting_signin
 
     hosting_signin.apply_signouts()

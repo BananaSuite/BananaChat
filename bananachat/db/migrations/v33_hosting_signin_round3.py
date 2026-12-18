@@ -1,8 +1,8 @@
-"""Version 33: sign-in methods, confirmations and acting administrators with BananaWiki Hosting.
+"""Version 33: sign-in methods, confirmations and acting administrators with E-PEEL.
 
 * ``users.password_set``: 0 for an account that has no password of its own (made by a first sign-in
-  with BananaWiki Hosting, which gave it an unusable random one). Such an account confirms sensitive
-  actions with BananaWiki Hosting, and can set a password after that. Accounts made that way before
+  with E-PEEL, which gave it an unusable random one). Such an account confirms sensitive
+  actions with E-PEEL, and can set a password after that. Accounts made that way before
   this version are found in the audit log (``auth.hosting_link`` with ``via: new account``) unless a
   password was set for them later (``account.password_change``, ``admin.user_password``); every other
   account keeps 1.

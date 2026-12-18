@@ -1,4 +1,4 @@
-"""The administrators' BananaWiki Hosting linking tool (web/admin/hosting.py; B and A3 of SIGNIN-SPEC.md):
+"""The administrators' E-PEEL linking tool (web/admin/hosting.py; B and A3 of SIGNIN-SPEC.md):
 the portal API token stored encrypted, the account lookup, previews with each kind of row, Apply only for an
 unchanged preview, unlinking, and hosting-only sign-in refused while an administrator is not linked.
 
@@ -334,7 +334,7 @@ def test_hosting_only_is_refused_while_an_administrator_is_not_linked(happ, admi
     admin.post("/admin/users/hosting/hosting-only", {})
     admin.post("/admin/settings", _settings_form(signin_mode="hosting"))
     assert mode() == "both"
-    assert "Connect every administrator to BananaWiki Hosting first" in admin.get("/admin/settings").get_data(
+    assert "Connect every administrator to E-PEEL first" in admin.get("/admin/settings").get_data(
         as_text=True)
     _link(happ, "chief", "sub-chief")
     assert 'action="/admin/users/hosting/hosting-only"' in admin.get("/admin/users/hosting").get_data(as_text=True)
@@ -360,7 +360,7 @@ def test_the_linking_page_saves_nothing_and_nests_no_forms(happ, admin, portal):
 
     _link(happ, "admin", "sub-admin")
     _make_user(happ, "alice")
-    _stale(happ)  # the confirmation fields and the hidden "Confirm with BananaWiki Hosting" form show
+    _stale(happ)  # the confirmation fields and the hidden "Confirm with E-PEEL" form show
     response = admin.post("/admin/users/hosting/preview", {"rule": "one", "column": "sub",
                                                            "local_username": "alice", "hosting_account": "sub-a"},
                           headers={"Referer": "http://localhost/admin/users/hosting"})

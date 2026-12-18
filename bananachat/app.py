@@ -276,7 +276,7 @@ def _language() -> str:
 
 def _security_headers(response) -> None:
     nonce = getattr(g, "csp_nonce", "")
-    # Pages whose forms continue to another site (linking BananaWiki Hosting) name it here.
+    # Pages whose forms continue to another site (linking E-PEEL) name it here.
     form_action = " ".join(("'self'", *getattr(g, "form_action_origins", ())))
     csp = (
         "default-src 'self'; "

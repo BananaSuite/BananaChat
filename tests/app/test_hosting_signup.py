@@ -1,9 +1,9 @@
-""""Create an account" through BananaWiki Hosting (web/hosting.py, services/hosting_signin.py).
+""""Create an account" through E-PEEL (web/hosting.py, services/hosting_signin.py).
 
 In ``hosting`` mode ``/login/hosting/start?create=1`` asks the portal for its sign-up form
 (``prompt=create``); the account here is then created at once, named like the portal account, under this
 site's sign-up policy, and never while a hosting administrator acts. No page links to it: with the
-BananaWiki Hosting button on the sign-in page there is no "Create an account".
+E-PEEL button on the sign-in page there is no "Create an account".
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def portal(monkeypatch):
 
 @pytest.fixture
 def happ(make_app):
-    """An application that only BananaWiki Hosting signs in to, with open sign-up."""
+    """An application that only E-PEEL signs in to, with open sign-up."""
     from tests.app.test_hosting_signin import HOSTING_ENV
 
     app = make_app(**HOSTING_ENV)

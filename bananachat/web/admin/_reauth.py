@@ -158,7 +158,7 @@ def needed() -> bool:
 
 
 def hosting_option() -> bool:
-    """Whether the confirmation field offers "Confirm with BananaWiki Hosting" (and its form may go there)."""
+    """Whether the confirmation field offers "Confirm with E-PEEL" (and its form may go there)."""
     if not hosting_signin.can_confirm(security.current_user()):
         return False
     hosting_signin.allow_portal_form_action()
@@ -166,7 +166,7 @@ def hosting_option() -> bool:
 
 
 def _return_path() -> str:
-    """Where a confirmation with BananaWiki Hosting comes back to: this page, or for a page a form answered
+    """Where a confirmation with E-PEEL comes back to: this page, or for a page a form answered
     (a preview), the page that form was on."""
     if request.method == "GET":
         return security.safe_next_url(request.full_path.rstrip("?")) or "/admin/"
@@ -199,7 +199,7 @@ def refusal(secret: str | None = None) -> str | None:
     secret = secret[:1024] if isinstance(secret, str) else ""
     if not secret:
         if not users.has_password(user) and not two_step.enabled(user["id"]):
-            return "Confirm it is you first with BananaWiki Hosting, then make this change."
+            return "Confirm it is you first with E-PEEL, then make this change."
         return ("Confirm it is you first: enter your password, or a code from your authenticator app, with this "
                 "change.")
     too_many = "Too many wrong confirmations. Wait a few minutes and try again."

@@ -24,7 +24,7 @@ PUBLIC = {
     "chat.shared", "chat.shared_download", "personalities.shared",
     # The easter egg page: visitors see the eggs as "?" and a sign-in hint.
     "easter_eggs.index",
-    # Sign in with BananaWiki Hosting (404 unless configured and switched on; the recovery page only in hosting mode).
+    # Sign in with E-PEEL (404 unless configured and switched on; the recovery page only in hosting mode).
     "hosting.start", "hosting.callback", "hosting.connect", "hosting.create", "hosting.connect_existing",
     "hosting.connect_code", "hosting.recovery",
 }

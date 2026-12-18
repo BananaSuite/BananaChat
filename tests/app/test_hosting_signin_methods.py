@@ -1,5 +1,5 @@
-"""Sign-in methods with BananaWiki Hosting, round 3 of the BananaSuite sign-in contract (SIGNIN-SPEC.md):
-confirming with BananaWiki Hosting instead of the password (C1), no second two-step code (C2), the account
+"""Sign-in methods with E-PEEL, round 3 of the BananaSuite sign-in contract (SIGNIN-SPEC.md):
+confirming with E-PEEL instead of the password (C1), no second two-step code (C2), the account
 page's sign-in methods (C3), the first sign-in's choice page (C4) and hosting administrators acting as an
 account (A2).
 
@@ -83,7 +83,7 @@ def _signed_in(happ, username, sub):
 
 
 def _confirm(browser, portal, sub, next_url="/account#delete"):
-    """Confirm with BananaWiki Hosting as the portal account *sub*: the callback's response."""
+    """Confirm with E-PEEL as the portal account *sub*: the callback's response."""
     response = browser.post("/account/hosting/confirm", {"next": next_url})
     assert response.status_code == 302 and response.headers["Location"].startswith(PORTAL + "/oauth/authorize?")
     return browser.get(portal.authorize(response.headers["Location"], sub, "someone"))
@@ -98,7 +98,7 @@ def _created_through_hosting(happ, portal, sub="sub-new", name="newbie"):
     return browser
 
 
-# ----- C1: confirming with BananaWiki Hosting -------------------------------------------------------------
+# ----- C1: confirming with E-PEEL -------------------------------------------------------------
 
 def test_confirming_asks_for_a_fresh_sign_in_and_stands_for_the_password_for_ten_minutes(happ, portal):
     from bananachat import db
@@ -234,7 +234,7 @@ def test_an_account_without_a_password_confirms_with_hosting_only_and_can_then_s
     # Without a confirmation nothing is set, and no password is accepted instead.
     browser.post("/account/password", {"new_password": "brand-new-pass", "confirm_password": "brand-new-pass"})
     assert not _user(happ, "newbie")["password_set"]
-    assert "Confirm it&#39;s you with BananaWiki Hosting first" in _flashes(browser)
+    assert "Confirm it&#39;s you with E-PEEL first" in _flashes(browser)
     _confirm(browser, portal, "sub-new", "/account#password")
     page = browser.get("/account").get_data(as_text=True)
     assert 'action="/account/password"' in page and "Set password" in page

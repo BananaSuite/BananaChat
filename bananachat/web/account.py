@@ -505,7 +505,7 @@ def _amount(value) -> str:
 @security.login_required
 @security.rate_limit("account-password", 10, 900, per_user=True)
 def change_password():
-    """Change the password, or set the first one of an account made through BananaWiki Hosting (after a
+    """Change the password, or set the first one of an account made through E-PEEL (after a
     confirmation there: it has no password to type)."""
     user = security.current_user()
     first = not users.has_password(user)
@@ -537,8 +537,8 @@ def change_password():
 def _password_confirmed(user, password: str) -> bool:
     """Check what confirms a sensitive action; says why not.
 
-    The password typed with it (counted with every other confirmation), or a confirmation with BananaWiki
-    Hosting in the last ten minutes (the only way for an account without a password of its own). Never in a
+    The password typed with it (counted with every other confirmation), or a confirmation with E-PEEL
+    in the last ten minutes (the only way for an account without a password of its own). Never in a
     session a hosting administrator opened while acting as the account.
     """
     if security.acting() is not None:

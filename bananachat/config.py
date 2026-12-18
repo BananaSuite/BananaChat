@@ -161,7 +161,7 @@ class Config:
     signup_failures_per_hour: int = 20
     password_hash_method: str = "auto"  # noqa: S105 - the name of a hashing scheme, not a password
     min_form_seconds: float = 0.4
-    # Sign in with BananaWiki Hosting (OAuth 2.0 client of the hosting portal); empty when off or invalid.
+    # Sign in with E-PEEL (OAuth 2.0 client of the hosting portal); empty when off or invalid.
     hosting_oauth_url: str = ""
     hosting_oauth_client_id: str = ""
     hosting_oauth_client_secret: str = field(default="", repr=False)
@@ -329,7 +329,7 @@ class Config:
 
     @property
     def hosting_oauth_configured(self) -> bool:
-        """Whether sign-in with BananaWiki Hosting has a complete, valid configuration."""
+        """Whether sign-in with E-PEEL has a complete, valid configuration."""
         return bool(self.hosting_oauth_url and self.hosting_oauth_client_id and self.hosting_oauth_client_secret)
 
     @property
@@ -456,7 +456,7 @@ _CLIENT_ID = re.compile(r"[A-Za-z0-9_.~-]{1,128}")
 
 
 def _hosting_oauth(r: _Reader) -> tuple[str, str, str]:
-    """``(portal URL, client id, client secret)`` for sign-in with BananaWiki Hosting, or three empty strings.
+    """``(portal URL, client id, client secret)`` for sign-in with E-PEEL, or three empty strings.
 
     All three are needed. The portal is reached over HTTPS, or plain HTTP to this machine only (a
     development portal), and the secret is never part of a warning.
@@ -468,27 +468,27 @@ def _hosting_oauth(r: _Reader) -> tuple[str, str, str]:
     if not (url or client_id or secret):
         return off
     if not (url and client_id and secret):
-        r.warnings.append("Sign-in with BananaWiki Hosting needs BC_HOSTING_OAUTH_URL, BC_HOSTING_OAUTH_CLIENT_ID "
+        r.warnings.append("Sign-in with E-PEEL needs BC_HOSTING_OAUTH_URL, BC_HOSTING_OAUTH_CLIENT_ID "
                           "and BC_HOSTING_OAUTH_CLIENT_SECRET; it is off.")
         return off
     try:
         parts = _http_url_parts(url)
     except (ValueError, UnicodeError):
         r.warnings.append("BC_HOSTING_OAUTH_URL must be an HTTP(S) URL with a valid port and without credentials, "
-                          "spaces, query parameters or a fragment; sign-in with BananaWiki Hosting is off.")
+                          "spaces, query parameters or a fragment; sign-in with E-PEEL is off.")
         return off
     if parts.scheme != "https" and (parts.hostname or "").lower() not in LOOPBACK_HOSTS:
         r.warnings.append("BC_HOSTING_OAUTH_URL must use https:// (plain HTTP only to this machine); sign-in with "
-                          "BananaWiki Hosting is off.")
+                          "E-PEEL is off.")
         return off
     if not _CLIENT_ID.fullmatch(client_id):
         r.warnings.append("BC_HOSTING_OAUTH_CLIENT_ID must be the client id the portal issued (letters, digits, "
-                          "'_', '-', '.', '~'); sign-in with BananaWiki Hosting is off.")
+                          "'_', '-', '.', '~'); sign-in with E-PEEL is off.")
         return off
     if len(secret) > 4096 or not secret.isascii() or any(ord(char) < 33 or ord(char) == 127 or char == ":"
                                                          for char in secret):
         r.warnings.append("BC_HOSTING_OAUTH_CLIENT_SECRET must be ASCII without spaces, colons or control "
-                          "characters; sign-in with BananaWiki Hosting is off.")
+                          "characters; sign-in with E-PEEL is off.")
         return off
     return url, client_id, secret
 

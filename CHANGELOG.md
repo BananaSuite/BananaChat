@@ -10,7 +10,7 @@ Konami code works as before until an administrator edits the easter eggs.
 `v32_simpler_appearance` converts each account's appearance preferences to the
 fewer choices below without lowering any (an older release still reads them).
 `v33_hosting_signin_round3` adds `users.password_set` (0 for accounts made
-through BananaWiki Hosting, found in the audit log), the acting and
+through E-PEEL, found in the audit log), the acting and
 confirmation columns of `auth_sessions`, and
 `site_settings.hosting_allow_acting` and `hosting_lookup_token`.
 `v34_announcement_text` empties an announcement whose switch was off: the
@@ -39,16 +39,16 @@ that exist, which were all kept) and `via_hosting`, and the
 ### Keep me signed in, one sign-out
 
 - **Keep me signed in** on the sign-in page (`BC_REMEMBER_DAYS`, 30 days);
-  without it the session ends with the browser. A BananaWiki Hosting sign-in
+  without it the session ends with the browser. An E-PEEL sign-in
   follows the choice made on the portal.
 - **Signing out after inactivity** (shared and public computers): a session
   without **Keep me signed in** ends after `BC_IDLE_MINUTES` (10) nobody uses
   it; opening pages, typing, clicking and scrolling count, requests the pages
   make by themselves do not. The open page then shows the sign-in page, and
   the sign-in page says so under the box.
-- Signing out of an account connected to BananaWiki Hosting signs it out of
+- Signing out of an account connected to E-PEEL signs it out of
   the portal, its wikis and BananaGit; signing out of any of those ends the
-  BananaWiki Hosting sessions here within a minute. See
+  E-PEEL sessions here within a minute. See
   [hosting sign-in](docs/hosting-signin.md#staying-signed-in-and-one-sign-out-for-the-suite).
 - A deleted BananaWiki Hosting account no longer leaves its account here
   linked to nothing: within a minute the account loses its link and stays as
@@ -73,15 +73,23 @@ that exist, which were all kept) and `via_hosting`, and the
   (linked from Appearance) shows which ones they found and when, the others as
   "?". The personal data export lists the finds.
 
-### Sign in with BananaWiki Hosting
+### Sign in with E-PEEL
 
+- Signing in through the hosting portal is called **E-PEEL**, short for
+  Electronic Pass for Entry, Enrolment and Login: the authentication service
+  behind the portal's OAuth 2.0 sign-in. It is optional, and it has no accounts
+  of its own: it works with the accounts, passwords, two-step codes and
+  database of BananaWiki Hosting. The button reads **Sign in with E-PEEL**
+  with the long name underneath, and the messages about such sign-ins say
+  E-PEEL; the portal and its accounts keep the name BananaWiki Hosting.
+  **Account → Security** and **Admin → Settings → Sign-in** say what it is.
 - People can sign in with their BananaWiki Hosting account. Set
   `BC_HOSTING_OAUTH_URL`, `BC_HOSTING_OAUTH_CLIENT_ID` and
   `BC_HOSTING_OAUTH_CLIENT_SECRET` (an app registered on the portal, with the
   redirect URI `https://<site>/login/hosting/callback`), then choose the mode in
   **Admin → Settings → Sign-in**: *Local accounts only* (the default, as
   before), *Both*, or *BananaWiki Hosting accounts only*. See
-  [sign in with BananaWiki Hosting](docs/hosting-signin.md).
+  [sign in with E-PEEL](docs/hosting-signin.md).
 - Hosting accounts are connected to BananaChat accounts by the portal's account
   id only, never by user name or email. The first hosting sign-in creates a new
   account (under the sign-up setting and its invitations; a free name is
@@ -97,10 +105,10 @@ that exist, which were all kept) and `via_hosting`, and the
   `python -m bananachat.manage signin-mode both` switches back.
 - The personal data export names the connected hosting account.
 - **Sign-in methods.** Account → Security has one *Sign-in methods* section:
-  BananaWiki Hosting (connect or disconnect), the password (change it, or set
-  one for an account made through BananaWiki Hosting) and two-step
+  E-PEEL (connect or disconnect), the password (change it, or set
+  one for an account made through E-PEEL) and two-step
   verification. Disconnecting needs a password of the account's own.
-- **Confirm with BananaWiki Hosting.** Where a password confirms a sensitive
+- **Confirm with E-PEEL.** Where a password confirms a sensitive
   change (and for the administrators' confirmations), a connected account can
   sign in again at BananaWiki Hosting instead (`prompt=login`, `max_age=0`;
   accepted for the connected account with a fresh `auth_time` only) and goes
@@ -117,7 +125,7 @@ that exist, which were all kept) and `via_hosting`, and the
   refused; audited actions read "*administrator* on behalf of *user*". **Admin →
   Settings → Sign-in → Allow hosting administrators to sign in as users** (on
   by default) turns it off for this site.
-- **Linking tool.** **Admin → Users → BananaWiki Hosting** lists every account
+- **Linking tool.** **Admin → Users → E-PEEL** lists every account
   with its link and links accounts one at a time, by the same user name or
   from a pasted list, always after a preview (conflicts, skipped
   administrators and suspended accounts are shown; a changed preview is
@@ -130,7 +138,7 @@ that exist, which were all kept) and `via_hosting`, and the
   (name suggested, invitation code when the site asks for one). Under it, the
   button "I already have an account here" opens the form that connects an
   existing account.
-- With the BananaWiki Hosting button on the sign-in page (`both` and
+- With the E-PEEL button on the sign-in page (`both` and
   `hosting` modes) there is no "No account yet? Create account": the first
   sign-in creates the account. `/login/hosting/start?create=1` still asks the
   portal for its sign-up form (`prompt=create`) and creates the account here
@@ -190,6 +198,12 @@ that exist, which were all kept) and `via_hosting`, and the
   while it was on for everyone. An account's page can still make an exception.
 - **Admin → Music** has no *Hide the programme* button any more: the *Visible
   to everyone* setting does the same.
+
+### Dependencies
+
+- filelock moves from 4.2.4 to 4.6.2 in `requirements.lock` (30 published
+  advisories, fixed by 4.3.0, which is the new minimum). `pip-audit` reports
+  nothing for the lock files again.
 
 ### Fixes
 

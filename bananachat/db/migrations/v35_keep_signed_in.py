@@ -4,9 +4,9 @@
   or the same choice made on BananaWiki Hosting). Such a session lasts ``BC_REMEMBER_DAYS`` and its cookie
   outlives the browser; any other ends with the browser and after ``BC_SESSION_DAYS`` without use. Sessions
   from before the upgrade were all kept: they stay so.
-* ``auth_sessions.via_hosting``: the session started with a BananaWiki Hosting sign-in.
-* ``hosting_signout_state``: how far this site has read BananaWiki Hosting's sign-outs (``GET /oauth/signouts``):
-  signing out of the portal, a wiki or another app ends this site's BananaWiki Hosting sessions of the same
+* ``auth_sessions.via_hosting``: the session started with an E-PEEL sign-in.
+* ``hosting_signout_state``: how far this site has read E-PEEL's sign-outs (``GET /oauth/signouts``):
+  signing out of the portal, a wiki or another app ends this site's E-PEEL sessions of the same
   person (sessions started with a password here are this site's own business, as on the wikis and BananaGit).
 
 Safe to run again. Frozen: do not import live defaults or validators.

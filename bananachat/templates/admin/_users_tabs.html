@@ -1,7 +1,7 @@
-{#- Tabs of the Users area: accounts, invitations and BananaWiki Hosting links (web/admin/hosting.py). -#}
+{#- Tabs of the Users area: accounts, invitations and E-PEEL links (web/admin/hosting.py). -#}
 {% from "admin/_macros.html" import tabs %}
 {{ tabs("Users", [
   ("users", url_for("admin.users"), "Users", None),
   ("invites", url_for("admin.invites"), "Invitations", None),
-  ("hosting", url_for("admin.hosting_links"), "BananaWiki Hosting", None),
+  ("hosting", url_for("admin.hosting_links"), "E-PEEL", None),
 ], tab if tab is defined else section) }}

@@ -1,4 +1,4 @@
-"""Sign in with BananaWiki Hosting (web/hosting.py, services/hosting_signin.py).
+"""Sign in with E-PEEL (web/hosting.py, services/hosting_signin.py).
 
 The portal is imitated by :class:`FakePortal`, which replaces the one function that talks to it
 (``hosting_signin._request``) and checks what a real portal checks: the client's HTTP Basic
@@ -355,7 +355,7 @@ def test_token_and_profile_failures_sign_nobody_in(happ, portal, warnings_log, t
     with happ.app_context():
         from bananachat import db
         assert db.scalar("SELECT COUNT(*) FROM hosting_links") == 0
-    assert "Sign-in with BananaWiki Hosting failed" in warnings_log.text
+    assert "Sign-in with E-PEEL failed" in warnings_log.text
     assert CLIENT_SECRET not in warnings_log.text and "tok-never-logged" not in warnings_log.text
 
 
@@ -651,7 +651,7 @@ def test_an_administrator_switches_to_hosting_only_once_linked(happ):
     assert "/login/recovery" in page and "signin-mode both" in page
     admin.post("/admin/settings", _settings_form(signin_mode="hosting"))
     assert _stored_mode(happ) == "both"
-    assert "Connect your own account to BananaWiki Hosting first" in admin.get("/admin/settings").get_data(as_text=True)
+    assert "Connect your own account to E-PEEL first" in admin.get("/admin/settings").get_data(as_text=True)
     _link(happ, "admin", "sub-admin")
     admin.post("/admin/settings", _settings_form(signin_mode="hosting"))
     assert _stored_mode(happ) == "hosting"
@@ -741,7 +741,7 @@ def test_linking_from_the_account_page_takes_the_password_first(happ, portal):
     assert _link_of(happ, "bob")["portal_username"] == "bob-on-hosting"
     page = browser.get("/account")
     assert "Connected to bob-on-hosting since" in page.get_data(as_text=True)
-    # Linked: the page offers a confirmation with BananaWiki Hosting instead of the password, which goes there.
+    # Linked: the page offers a confirmation with E-PEEL instead of the password, which goes there.
     assert 'action="/account/hosting/confirm"' in page.get_data(as_text=True)
     assert f"form-action 'self' {PORTAL};" in page.headers["Content-Security-Policy"]
     _settings(happ, signin_mode="local")
