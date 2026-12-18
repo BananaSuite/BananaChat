@@ -50,6 +50,13 @@ that exist, which were all kept) and `via_hosting`, and the
   the portal, its wikis and BananaGit; signing out of any of those ends the
   BananaWiki Hosting sessions here within a minute. See
   [hosting sign-in](docs/hosting-signin.md#staying-signed-in-and-one-sign-out-for-the-suite).
+- A deleted BananaWiki Hosting account no longer leaves its account here
+  linked to nothing: within a minute the account loses its link and stays as
+  an ordinary account, or, when the hosting administrator chose to delete the
+  accounts in the wikis and apps too, it is deleted with its chats, as if an
+  administrator had deleted it here. The last administrator is never deleted
+  this way; it stays, unlinked. Both are in the audit log
+  (`hosting.account_unlinked`, `hosting.account_deleted`, by the system).
 
 ### Easter eggs you design
 

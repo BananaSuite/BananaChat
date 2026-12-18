@@ -406,8 +406,17 @@ def suggest_username(portal_username: str) -> str:
 # portal, its wikis, BananaGit, this site on other devices); signing out of any of those reaches this site
 # through the portal's list of sign-outs, read every minute by :func:`apply_signouts`, which ends the sessions
 # BananaWiki Hosting started here.
+#
+# A deleted portal account (reason ``deleted``) also loses its link here: the account stays, as an ordinary
+# account of this site. When the administrator who deleted it chose to delete its accounts too
+# (``deleted_everywhere``), the account is deleted, unless it is the last administrator, which stays unlinked.
+# Only a link made at or before the event is touched: a portal restored from an older backup sends its events
+# again, and they must not reach an account linked since.
 
 SIGNOUT_PAGES_PER_RUN = 5
+#: The reasons that remove the link to the portal account, and those that delete the account too.
+UNLINKING_REASONS = frozenset({"deleted", "deleted_everywhere"})
+DELETING_REASONS = frozenset({"deleted_everywhere"})
 
 
 def sign_out_everywhere(user_id: str) -> bool:
@@ -440,22 +449,73 @@ def _save_signout_cursor(cursor: int) -> None:
 
 
 def _signout_event(event, cursor: int):
-    """``(id, portal account id, when)`` of a sign-out the portal sent, or None when it is not well formed."""
+    """``(id, portal account id, when, reason)`` of a sign-out the portal sent, or None when it is not well formed.
+
+    The reason is ``""`` when the portal sent none (an older release) or one this site does not know: such an
+    event only ends sessions.
+    """
     if not isinstance(event, dict):
         return None
     event_id, account_id = event.get("id"), event.get("account_id")
     moment = db.parse_timestamp(event.get("at")) if isinstance(event.get("at"), str) else None
     if type(event_id) is not int or not cursor < event_id < 2**63 or not _valid_sub(account_id) or moment is None:
         return None
+    reason = event.get("reason")
+    reason = reason if reason in UNLINKING_REASONS else ""
     # Never later than now: a sign-out cannot reach sessions that start after it is applied.
-    return event_id, account_id, min(db.timestamp(moment), db.now())
+    return event_id, account_id, min(db.timestamp(moment), db.now()), reason
+
+
+def _unlink_deleted(user, account_id: str, moment: str, reason: str):
+    """Carry out a deleted portal account's event for its account *user* here (in the caller's transaction).
+
+    Returns ``(task workspaces, background file)`` of an account deleted here, for the caller to discard once
+    the transaction is committed, or None when the account stayed.
+    """
+    removed = db.execute("DELETE FROM hosting_links WHERE user_id=? AND account_id=? AND linked_at<=?",
+                         (user["id"], account_id, moment)).rowcount
+    if not removed:
+        return None  # linked again since: the event is older than the link
+    details = {"portal_account": account_id, "reason": reason}
+    if reason in DELETING_REASONS:
+        from bananachat.services.agents import service as agents_service  # imports the web layer's services
+
+        background_name = users.get_preferences(user["id"])["background_image"]
+        workspaces = agents_service.workspaces_of_user(user["id"])
+        try:
+            users.delete(user["id"])
+        except ValueError:
+            log.warning("BananaWiki Hosting deleted the account of %s, the last administrator: kept, unlinked",
+                        user["username"])
+            users.audit(None, "hosting.account_unlinked", user["username"], {**details, "kept": "last admin"})
+            return None
+        users.audit(None, "hosting.account_deleted", user["username"], details)
+        log.info("BananaWiki Hosting deleted the account of %s: deleted here too", user["username"])
+        return workspaces, background_name
+    users.audit(None, "hosting.account_unlinked", user["username"], details)
+    log.info("BananaWiki Hosting deleted the account of %s: kept here, unlinked", user["username"])
+    return None
+
+
+def _discard_deleted(leftovers) -> None:
+    """The task sandboxes, uploads and background images of accounts deleted by :func:`apply_signouts`."""
+    if not leftovers:
+        return
+    from bananachat.services.agents import service as agents_service
+    from bananachat.web.customization import remove_background_file
+
+    for workspaces, background_name in leftovers:
+        agents_service.discard_workspaces(workspaces)
+        if background_name:
+            remove_background_file(background_name)
 
 
 def apply_signouts() -> int:
     """Carry out BananaWiki Hosting's sign-outs here; returns how many sessions ended.
 
     Each event ends the BananaWiki Hosting sessions of the account linked to its portal account that started at
-    or before it; sessions started with a password here stay, as on the wikis and BananaGit.
+    or before it; sessions started with a password here stay, as on the wikis and BananaGit. The event of a
+    deleted portal account also removes the link, or deletes the account (see the notes above).
     A portal without the endpoint (404, an older release) is left alone; any other failure is logged and
     retried on the next run from the same cursor.
     """
@@ -486,14 +546,20 @@ def apply_signouts() -> int:
         if any(event is None for event in events):
             log.warning("BananaWiki Hosting sign-outs refused: the portal sent an invalid event")
             return ended
+        leftovers = []
         with db.transaction():
-            for event_id, account_id, moment in sorted(events):  # type: ignore[type-var]
+            for event_id, account_id, moment, reason in sorted(events):  # type: ignore[type-var]
                 user = linked_user(account_id)
                 if user is not None:
                     ended += db.execute("DELETE FROM auth_sessions WHERE user_id=? AND via_hosting=1 AND created_at<=?",
                                         (user["id"], moment)).rowcount
+                    if reason:
+                        deleted = _unlink_deleted(user, account_id, moment, reason)
+                        if deleted is not None:
+                            leftovers.append(deleted)
                 cursor = max(cursor, event_id)
             _save_signout_cursor(cursor)
+        _discard_deleted(leftovers)
         if not data.get("more") or not events:
             break
     if ended:

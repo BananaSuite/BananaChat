@@ -185,6 +185,14 @@ BananaWiki Hosting, its wikis, BananaChat and BananaGit sign in and out together
   sign-outs (`GET /oauth/signouts`, read every minute by the `hosting-signouts` background job): the account's
   sessions that BananaWiki Hosting started before the sign-out end. Sessions started with a password here stay,
   as on the wikis and BananaGit. A portal from before this feature has no list; nothing happens then.
+- **Deleting the portal account** reaches BananaChat the same way, and its account here loses its link
+  within a minute (reason `deleted`): it stays as an ordinary account, signing in with its password here if it
+  has one. When the hosting administrator chose to delete the accounts in the wikis and apps too (reason
+  `deleted_everywhere`), the account is deleted, with its chats and everything else it owns, as when an
+  administrator deletes it here. The last administrator is never deleted this way: it stays, unlinked. Only a
+  link made before the deletion is touched, so an account linked since (a portal restored from an older
+  backup sends its events again) stays as it is. The audit log records `hosting.account_unlinked` or
+  `hosting.account_deleted`, by the system.
 
 - **Signing out after inactivity** (shared and public computers): a session without **Stay signed in** ends
   after `BC_IDLE_MINUTES` (10) nobody uses it, here as on the portal, the wikis and BananaGit; each counts its

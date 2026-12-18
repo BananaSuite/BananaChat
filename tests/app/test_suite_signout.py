@@ -146,3 +146,90 @@ def test_a_bad_event_is_refused_and_nothing_ends(happ, portal):  # noqa: F811
     with happ.app_context():
         assert hosting_signin.apply_signouts() == 0
     assert _whoami(browser) == "stays"
+
+
+# ----- a deleted portal account -----------------------------------------------------
+
+def _deliver(happ, *events):
+    """Hand the portal's *events* (``(account id, reason)``) to :func:`hosting_signin.apply_signouts`."""
+    from bananachat import db
+
+    with happ.app_context():
+        moment = db.now()
+    page = {"events": [{"id": number, "account_id": account_id, "wiki_user_id": "", "reason": reason, "at": moment}
+                       for number, (account_id, reason) in enumerate(events, start=1)],
+            "latest": len(events), "more": False}
+    hosting_signin._request = lambda method, path, **kwargs: (
+        200, page if "after=0" in path else {"events": [], "latest": len(events), "more": False})
+    with happ.app_context():
+        return hosting_signin.apply_signouts()
+
+
+def _audit(happ, action):
+    from bananachat import db
+
+    with happ.app_context():
+        return [dict(row) for row in db.query("SELECT actor_id, target, details FROM audit_log WHERE action=?",
+                                              (action,))]
+
+
+def test_a_deleted_portal_account_leaves_the_account_here_unlinked(happ, portal):  # noqa: F811
+    from .test_hosting_signin import _link_of
+
+    _make_user(happ, "keeps")
+    _link(happ, "keeps", "acct-20")
+    browser = happ.test_client()
+    _hosting_sign_in(browser, portal, "acct-20", "keeps")
+    assert _deliver(happ, ("acct-20", "deleted")) == 1
+    assert _whoami(browser) is None
+    assert _user(happ, "keeps") is not None and _link_of(happ, "keeps") is None
+    (entry,) = _audit(happ, "hosting.account_unlinked")
+    assert entry["actor_id"] is None and entry["target"] == "keeps"
+
+
+def test_deleting_everywhere_deletes_the_account_here(happ, portal):  # noqa: F811
+    _make_user(happ, "goes")
+    _link(happ, "goes", "acct-21")
+    browser = happ.test_client()
+    _hosting_sign_in(browser, portal, "acct-21", "goes")
+    _deliver(happ, ("acct-21", "deleted_everywhere"))
+    assert _whoami(browser) is None
+    assert _user(happ, "goes") is None
+    assert [entry["target"] for entry in _audit(happ, "hosting.account_deleted")] == ["goes"]
+
+
+def test_the_last_administrator_is_kept_unlinked(happ, portal):  # noqa: F811
+    from bananachat import db
+
+    from .test_hosting_signin import _link_of
+
+    with happ.app_context():
+        db.execute("UPDATE users SET role='user' WHERE role='admin'")
+    _make_user(happ, "boss", role="admin")
+    _link(happ, "boss", "acct-22")
+    _deliver(happ, ("acct-22", "deleted_everywhere"))
+    assert _user(happ, "boss") is not None and _link_of(happ, "boss") is None
+    (entry,) = _audit(happ, "hosting.account_unlinked")
+    assert "last admin" in entry["details"]
+
+
+def test_an_account_linked_after_the_event_is_left_alone(happ, portal):  # noqa: F811
+    from bananachat import db
+
+    from .test_hosting_signin import _link_of
+
+    _make_user(happ, "later")
+    _link(happ, "later", "acct-23")
+    with happ.app_context():
+        db.execute("UPDATE hosting_links SET linked_at=? WHERE account_id='acct-23'", ("2999-01-01 00:00:00",))
+    _deliver(happ, ("acct-23", "deleted_everywhere"))
+    assert _user(happ, "later") is not None and _link_of(happ, "later") is not None
+
+
+def test_other_reasons_only_end_sessions(happ, portal):  # noqa: F811
+    from .test_hosting_signin import _link_of
+
+    _make_user(happ, "stays_linked")
+    _link(happ, "stays_linked", "acct-24")
+    _deliver(happ, ("acct-24", "password_changed"), ("acct-24", "something_new"))
+    assert _link_of(happ, "stays_linked") is not None
