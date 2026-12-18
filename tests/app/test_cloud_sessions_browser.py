@@ -167,8 +167,9 @@ def test_cloud_defaults_and_admin_audience_save_use_real_controls(cloud_browser)
     admin.locator("input[name='enabled']").focus()
     admin.keyboard.press("Space")
     admin.locator("#agents-access-mode").select_option("everyone")
-    form = admin.locator("#agents-access-mode").locator("xpath=ancestor::form")
-    form.locator("button[type='submit']").click()
+    # The page header's Save submits the settings form (the form's own buttons belong to other forms).
+    form_id = admin.locator("#agents-access-mode").locator("xpath=ancestor::form").get_attribute("id")
+    admin.locator(f"button[type='submit'][form='{form_id}'][data-page-save]").click()
     admin.wait_for_load_state("networkidle")
     from bananachat.services.agents import settings
     with cloud_browser.app.app_context():

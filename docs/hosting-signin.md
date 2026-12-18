@@ -174,7 +174,7 @@ No two-step code is asked and no device cookie is issued for such a session.
 
 BananaWiki Hosting, its wikis, BananaChat and BananaGit sign in and out together when they share the portal:
 
-- **Keep me signed in** on the sign-in page keeps the session for `BC_REMEMBER_DAYS` (30) days without use,
+- **Stay signed in** on the sign-in page keeps the session for `BC_REMEMBER_DAYS` (30) days without use,
   across browser restarts; without it the cookie ends with the browser and the session after
   `BC_SESSION_DAYS`. A BananaWiki Hosting sign-in follows the choice made on the portal's sign-in page (its
   `keep_signed_in` claim), so it is made once for every app.
@@ -186,7 +186,7 @@ BananaWiki Hosting, its wikis, BananaChat and BananaGit sign in and out together
   sessions that BananaWiki Hosting started before the sign-out end. Sessions started with a password here stay,
   as on the wikis and BananaGit. A portal from before this feature has no list; nothing happens then.
 
-- **Signing out after inactivity** (shared and public computers): a session without **Keep me signed in** ends
+- **Signing out after inactivity** (shared and public computers): a session without **Stay signed in** ends
   after `BC_IDLE_MINUTES` (10) nobody uses it, here as on the portal, the wikis and BananaGit; each counts its
   own activity. Opening a page or sending a form yourself counts (browsers mark those navigations
   `Sec-Fetch-User: ?1`), and so do typing, clicking and scrolling, which the page reports at most once a minute

@@ -300,17 +300,25 @@ def check_effort(page, base) -> list[str]:
     if page.evaluate("document.activeElement.id") != "effort-button" or not page.locator("#effort-popover").is_hidden():
         failures.append("composer: Escape does not restore the reasoning button")
 
+    # A window too short for the whole list (the popover is at most 60vh) must scroll the
+    # keyboard's choice into view. The compact 28px rows fit both levels at 240px, so the
+    # height comes down until the list overflows rather than being fixed.
     viewport = page.viewport_size
-    page.set_viewport_size({"width": viewport["width"], "height": 240})
-    page.locator("#effort-button").focus()
-    page.keyboard.press("ArrowDown")
-    page.keyboard.press("End")
-    geometry = page.locator("#effort-list").evaluate("""list => {
-        const active = document.getElementById(list.getAttribute('aria-activedescendant'));
-        const item = active.getBoundingClientRect(), bounds = list.getBoundingClientRect();
-        return {top: item.top, bottom: item.bottom, listTop: bounds.top, listBottom: bounds.bottom,
-                scrollHeight: list.scrollHeight, clientHeight: list.clientHeight, scrollTop: list.scrollTop};
-    }""")
+    for height in (240, 200, 180, 160, 140):
+        page.set_viewport_size({"width": viewport["width"], "height": height})
+        page.locator("#effort-button").focus()
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("End")
+        geometry = page.locator("#effort-list").evaluate("""list => {
+            const active = document.getElementById(list.getAttribute('aria-activedescendant'));
+            const item = active.getBoundingClientRect(), bounds = list.getBoundingClientRect();
+            return {top: item.top, bottom: item.bottom, listTop: bounds.top, listBottom: bounds.bottom,
+                    scrollHeight: list.scrollHeight, clientHeight: list.clientHeight, scrollTop: list.scrollTop,
+                    height: innerHeight};
+        }""")
+        if geometry["scrollHeight"] > geometry["clientHeight"]:
+            break
+        page.keyboard.press("Escape")
     if geometry["scrollHeight"] <= geometry["clientHeight"] or geometry["scrollTop"] <= 0:
         failures.append(f"effort: keyboard selection did not scroll the short list ({geometry})")
     if geometry["top"] < geometry["listTop"] - 1 or geometry["bottom"] > geometry["listBottom"] + 1:
@@ -545,7 +553,7 @@ def check_customization(browser, base, app) -> list[str]:
         # Playwright clicks can spend the debounce window waiting for scrolling
         # and animations, leaving an already queued write instead of this race.
         page.evaluate("""() => {
-            document.querySelector('input[name="contrast"][value="3"]').click();
+            document.querySelector('input[name="contrast"][value="1"]').click();
             document.querySelector('#reset-all').click();
             document.querySelector('dialog[open] .btn-danger').click();
         }""")

@@ -192,6 +192,16 @@ that exist, which were all kept) and `via_hosting`, and the
   `bwrap: setting up uid map: Permission denied`; the script now disables it
   (a link in `/etc/apparmor.d/disable`) before loading its own.
 
+### Consistency with BananaWiki, and checks that pass again
+
+- The language switcher lists Deutsch, English, Italiano, in the same order as
+  on the wikis and the hosting portal.
+- The documentation calls the sign-in box by its label, **Stay signed in**.
+- `scripts/check_browser.py` and three browser and migration tests follow the
+  new interface again (three contrast levels, compact rows in the reasoning
+  list, Easter eggs folded under Advanced, Save in the page header, the
+  `v33` columns), so CI's browser job and the test suite pass.
+
 ## 1.8.0 — 2026-11-09
 
 There are no database changes (the schema version is still 29), so 1.7.6 can still open the database.

@@ -18,7 +18,8 @@ from pathlib import Path
 
 from ..config import SUPPORTED_LANGUAGES
 
-LANGUAGE_NAMES = {"it": "Italiano", "en": "English", "de": "Deutsch"}
+# In the order of their own names, as BananaWiki and its hosting portal list them in the language switcher.
+LANGUAGE_NAMES = {"de": "Deutsch", "en": "English", "it": "Italiano"}
 # Languages that write 1,5 rather than 1.5.
 DECIMAL_COMMA = frozenset({"it", "de"})
 _DIRECTORY = Path(__file__).parent

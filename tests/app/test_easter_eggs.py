@@ -341,6 +341,8 @@ def test_easter_eggs_switch_off_in_the_browser(customise_page):
     assert page.evaluate("() => document.querySelector('.mascot-sprite').classList.contains('mascot-sprite--shades')")
 
     # Off in Customise: the sunglasses come off at once; the keyboard eggs from the next page on.
+    # Easter eggs is one of the folded sections under Advanced.
+    page.locator("#easter-eggs > summary").click()
     page.locator('label:has(input[name="egg_konami"])').click()
     page.locator('label:has(input[name="egg_mascot_shades"])').click()
     page.wait_for_function("() => !document.querySelector('.mascot-sprite').classList.contains('mascot-sprite--shades')")
