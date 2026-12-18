@@ -495,6 +495,37 @@ function initNavigation() {
   });
 }
 
+// The theme switch in the top bar keeps the choice on the account (Appearance shows it too) and reloads,
+// since the palette of each theme comes from the server.
+// "/" jumps to the page's search field (the chat list), as in BananaWiki; typing it into a field still types it.
+function initSearchShortcut() {
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    const active = document.activeElement;
+    if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
+    const field = [...document.querySelectorAll("[data-search-shortcut]")].find((node) => node.getClientRects().length);
+    if (!field) return;
+    event.preventDefault();
+    field.focus();
+    field.select();
+  });
+}
+
+function initThemeToggle() {
+  const button = document.querySelector("[data-theme-toggle]");
+  if (!button) return;
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await api(button.dataset.url, { method: "POST", json: { theme_mode: button.dataset.themeNext } });
+      window.location.reload();
+    } catch (error) {
+      button.disabled = false;
+      toast(error.message || t("error_network"), "error");
+    }
+  });
+}
+
 function initToasts() {
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-dismiss-toast]");
@@ -770,7 +801,7 @@ function initSectionNavigation() {
 
 // Tab rows scroll sideways on phones: fade the cut-off edge and start with the current tab in view.
 function initTabRows() {
-  const rows = [...document.querySelectorAll(".tabs")];
+  const rows = [...document.querySelectorAll(".tabs, [data-scroll-row]")];
   for (const row of rows) {
     const current = row.querySelector('[aria-current="page"], [aria-selected="true"]');
     if (current && row.scrollWidth > row.clientWidth) {
@@ -803,9 +834,58 @@ function initScrollRegions() {
   window.addEventListener("resize", sync);
 }
 
+// ----- signing out after inactivity ---------------------------------------
+// A session without "Keep me signed in" ends after some minutes nobody uses it (boot.idle; a shared or public
+// computer). Typing, clicking, touching or scrolling here counts, and so does an answer being written: it is
+// reported at most once a minute, with a last report for the end of a burst, and shared with this site's other
+// tabs. Once nobody used any of them for
+// the whole time, the page gives way to the sign-in page, so what was on the screen is gone too.
+function initIdleSignOut() {
+  const idle = boot.idle;
+  if (!idle || !idle.seconds) return;
+  const KEY = "bc-last-activity";
+  const REPORT_EVERY = 60_000;
+  let last = Date.now();
+  let reported = Date.now();
+  let stored = 0;
+  let pending = null;
+  const shared = () => {
+    try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; }
+  };
+  const report = () => {
+    pending = null;
+    reported = Date.now();
+    fetch(idle.activity, { method: "POST", headers: requestHeaders(), credentials: "same-origin", keepalive: true }).catch(() => {});
+  };
+  const activity = () => {
+    last = Date.now();
+    if (last - stored > 5000) {
+      stored = last;
+      try { localStorage.setItem(KEY, String(last)); } catch { /* storage off: this tab keeps its own time */ }
+    }
+    const wait = reported + REPORT_EVERY - last;
+    if (wait <= 0) report();
+    else if (!pending) pending = setTimeout(report, wait);
+  };
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"]) {
+    addEventListener(type, activity, { capture: true, passive: true });
+  }
+  const check = () => {
+    // An answer being written counts as use: the person asked for it and is waiting.
+    if (document.querySelector('form[aria-busy="true"]')) activity();
+    if (Date.now() - Math.max(last, shared()) < idle.seconds * 1000) return;
+    location.replace(`${idle.url}?next=${encodeURIComponent(location.pathname + location.search)}`);
+  };
+  setInterval(check, 15_000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+}
+
+initIdleSignOut();
 initMenus();
 initNavigation();
 initToasts();
+initThemeToggle();
+initSearchShortcut();
 initStatus();
 initConfirmForms();
 initAutoSubmit();

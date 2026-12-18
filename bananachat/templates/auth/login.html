@@ -1,5 +1,6 @@
 {% extends "auth/_layout.html" %}
 {% block title %}{{ t("auth.sign_in") }}{% endblock %}
+{% block notice %}{% if request.args.get("idle") %}{{ t("auth.idle_signed_out", minutes=config.idle_minutes) }}{% elif next_url and request.method == "GET" %}{{ t("auth.login_required") }}{% endif %}{% endblock %}
 {% block card %}
 <h1>{{ t("auth.sign_in") }}</h1>
 {%- set mode = signin_mode() %}
@@ -17,17 +18,22 @@
     <label for="password">{{ t("auth.password") }}</label>
     <input type="password" id="password" name="password" autocomplete="current-password" required maxlength="1024"{% if kept_username %} autofocus{{ described | safe }}{% endif %}>
   </div>
+  {#- The same choice as on BananaWiki and BananaWiki Hosting (whose choice a hosting sign-in follows). -#}
+  <div class="field">
+    <label class="check"><input type="checkbox" name="keep_signed_in" value="1" aria-describedby="keep-hint"{% if request.form.get('keep_signed_in') %} checked{% endif %}> <span>{{ t("auth.keep_signed_in", days=config.remember_days) }}</span></label>
+    {% if config.idle_minutes %}<p class="hint" id="keep-hint">{{ t("auth.keep_hint") }}</p>{% endif %}
+  </div>
   <button type="submit" class="btn btn-primary btn-lg btn-block">{{ t("auth.sign_in") }}</button>
 </form>
 {% endif %}
 {% if mode != "local" %}
-{% if mode == "both" %}<p class="text-center muted">{{ t("hosting.or") }}</p>{% endif %}
+{% if mode == "both" %}<p class="auth-or">{{ t("hosting.or") }}</p>{% endif %}
 <a class="btn btn-lg btn-block{% if mode == 'hosting' %} btn-primary{% endif %}" href="{{ url_for('hosting.start', next=next_url or None) }}">{{ t("hosting.sign_in_button") }}</a>
 {% endif %}
 {% endblock %}
 {% block below %}
 {#- With the BananaWiki Hosting button on the page there is no "Create an account": the first sign-in creates it. -#}
 {% if signin_mode() == "local" and settings.signup_mode in ("open", "invite") %}
-<p>{{ t("auth.no_account") }} <a href="{{ url_for('auth.signup') }}">{{ t("auth.create_account") }}</a></p>
+<p>{{ t("auth.no_account") }} <a href="{{ url_for('auth.signup') }}">{{ t("auth.signup_link") }}</a></p>
 {% endif %}
 {% endblock %}

@@ -18,6 +18,7 @@ import secrets
 import threading
 import time
 from contextlib import contextmanager
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 from flask import abort, after_this_request, current_app, g, jsonify, redirect, request, session, url_for
@@ -205,7 +206,17 @@ def load_current_user() -> None:
         if row is None:
             session.pop("sid", None)
         elif _usable(user):
-            users.refresh_session(row, current_app.config["BC"].session_days)
+            config = current_app.config["BC"]
+            if row["keep_signed_in"] or not config.idle_minutes:
+                users.refresh_session(row, config.remember_days if row["keep_signed_in"] else config.session_days)
+            elif users.idle_for(row) > timedelta(minutes=config.idle_minutes):
+                # Not kept signed in (a shared or public computer) and nobody used it: the session ends here.
+                users.end_session(token)
+                session.pop("sid", None)
+                g.idle_signed_out = True
+                return
+            elif is_activity():
+                users.refresh_session(row, config.session_days, every=users.IDLE_REFRESH_EVERY)
             g.user, g.auth_session = user, row
             return
         else:
@@ -224,7 +235,7 @@ def load_current_user() -> None:
         with db.transaction():
             user = users.get(legacy_id)
             if user and _usable(user) and version == (user["session_version"] or 0):
-                login(user, remember_language=False)
+                login(user, remember_language=False, keep_signed_in=True)  # those cookies were all kept
 
 
 def _usable(user) -> bool:
@@ -239,6 +250,43 @@ def _usable(user) -> bool:
 
 def current_user():
     return getattr(g, "user", None)
+
+
+# ----- signing out after inactivity --------------------------------------------
+#
+# A session without "Keep me signed in" ends after BC_IDLE_MINUTES without activity. Activity is what a person
+# does: opening a page or sending a form themselves (the browser marks those navigations Sec-Fetch-User: ?1), and
+# typing, clicking or scrolling, which core.js reports at most once a minute (POST /session/activity). Requests
+# that pages make by themselves (status checks, polling, an automatic reload) leave the clock running. A client
+# that sends no Sec-Fetch headers (an old browser) counts every request.
+
+ACTIVITY_ENDPOINT = "auth.session_activity"
+IDLE_ENDPOINT = "auth.session_idle"
+
+
+def is_activity() -> bool:
+    if request.endpoint == IDLE_ENDPOINT:
+        return False
+    if request.endpoint == ACTIVITY_ENDPOINT:
+        return True
+    mode = request.headers.get("Sec-Fetch-Mode")
+    if mode is None:
+        return True
+    return mode == "navigate" and request.headers.get("Sec-Fetch-User") == "?1"
+
+
+def idle_seconds() -> int:
+    """Seconds without activity after which this browser's session ends, or 0 when it is kept signed in."""
+    row = getattr(g, "auth_session", None)
+    minutes = current_app.config["BC"].idle_minutes
+    if row is None or not minutes or row["keep_signed_in"]:
+        return 0
+    return minutes * 60
+
+
+def idle_signed_out() -> bool:
+    """True when this request found the session ended for inactivity."""
+    return bool(getattr(g, "idle_signed_out", False))
 
 
 def acting() -> dict | None:
@@ -261,20 +309,26 @@ def is_admin() -> bool:
     return bool(user and user["role"] == "admin")
 
 
-def login(user, *, remember_language: bool = True, acting: dict | None = None) -> None:
+def login(user, *, remember_language: bool = True, acting: dict | None = None,
+          keep_signed_in: bool = False, via_hosting: bool = False) -> None:
     """Start a fresh session for *user* (prevents session fixation).
 
-    *acting* (``{"sub", "name", "until"}``) marks the session of a hosting administrator acting as *user*.
+    *keep_signed_in* ("Keep me signed in", here or on BananaWiki Hosting): the cookie outlives the browser and
+    the session lasts ``BC_REMEMBER_DAYS`` without use; otherwise the cookie ends with the browser and the
+    session after ``BC_SESSION_DAYS``. *via_hosting*: BananaWiki Hosting signed the person in, so its
+    sign-outs end the session (services.hosting_signin). *acting* (``{"sub", "name", "until"}``) marks the
+    session of a hosting administrator acting as *user*, which is never kept.
     """
     language = session.get("language")
     session.clear()
     if language and remember_language:
         session["language"] = language
-    session.permanent = True
+    keep = bool(keep_signed_in) and acting is None
+    session.permanent = keep
     config = current_app.config["BC"]
-    token = users.create_session(user["id"], config.session_days,
+    token = users.create_session(user["id"], config.remember_days if keep else config.session_days,
                                  user_agent=request.headers.get("User-Agent", ""), ip_address=client_ip(),
-                                 acting=acting)
+                                 acting=acting, keep_signed_in=keep, via_hosting=via_hosting)
     session["sid"] = token
     g.user = user
     g.auth_session = None

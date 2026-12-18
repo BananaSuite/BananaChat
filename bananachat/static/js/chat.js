@@ -932,15 +932,21 @@ async function deleteChat(id, title) {
   }
 }
 
-function chatMenuItems(id, title, shared) {
+// The menu of a chat in the sidebar has every action. The header's menu leaves out what the header already
+// shows as a button (Share, or End for a chat without history), so no action is offered twice side by side.
+function chatMenuItems(id, title, shared, { header = false } = {}) {
   const items = [{ icon: "edit", label: t("chat_rename"), action: () => renameChat(id, title) }];
   if (!(id === session.id && session.incognito)) {
-    items.push({ icon: "share", label: shared ? t("chat_copy_share_link") : t("chat_share"), action: () => shareChat(id) });
+    if (!header || shared) {
+      items.push({ icon: "share", label: shared ? t("chat_copy_share_link") : t("chat_share"), action: () => shareChat(id) });
+    }
     if (shared) items.push({ icon: "close", label: t("chat_unshare"), action: () => unshareChat(id) });
   }
   items.push({ icon: "download", label: t("chat_download"), action: () => window.location.assign(chatUrl(id, "download")) });
   if (id === session.id && session.incognito) {
-    items.push({ icon: "trash", label: t("chat_end"), danger: true, action: () => document.querySelector(".chat-header form[data-confirm]")?.requestSubmit() });
+    if (!header) {
+      items.push({ icon: "trash", label: t("chat_end"), danger: true, action: () => document.querySelector(".chat-header form[data-confirm]")?.requestSubmit() });
+    }
   } else {
     items.push({ icon: "trash", label: t("chat_delete"), danger: true, action: () => deleteChat(id, title) });
   }
@@ -950,7 +956,7 @@ function chatMenuItems(id, title, shared) {
 $("chat-menu-button").addEventListener("click", (event) => {
   const button = event.currentTarget;
   if (menu.owner === button) { menu.close(true); return; }
-  menu.open(button, chatMenuItems(session.id, session.title, Boolean(session.shared_url)));
+  menu.open(button, chatMenuItems(session.id, session.title, Boolean(session.shared_url), { header: true }));
 });
 $("share-button")?.addEventListener("click", () => {
   if (!ui.messages.querySelector(".message[data-id]")) {

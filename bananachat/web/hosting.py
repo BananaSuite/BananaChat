@@ -52,6 +52,8 @@ PENDING_KEY = "hosting_pending"
 PENDING_SECONDS = 15 * 60
 # A connection whose password was right waits here for the account's two-step code.
 CONNECT_CODE_KEY = "hosting_connect_code"
+# The portal sign-in's "Keep me signed in", until this sign-in finishes (also through the connect pages).
+KEEP_KEY = "hosting_keep_signed_in"
 # Audit entries for hosting sign-ins of ordinary accounts, per account (administrators' are always audited).
 SIGN_IN_AUDITS, SIGN_IN_AUDIT_SECONDS = 10, 900
 RECOVERY_ATTEMPTS, RECOVERY_WINDOW = 10, 900
@@ -122,6 +124,7 @@ def callback():
     except OAuthError as error:
         return _fail(error)
     next_url = security.safe_next_url(entry.get("next")) or ""
+    session[KEEP_KEY] = profile.keep_signed_in
     user = hosting_signin.linked_user(profile.sub)
     if profile.act is not None:
         session.pop(PENDING_KEY, None)
@@ -145,6 +148,7 @@ def _finish(user, next_url: str, *, code_given: str | None = None):
     No two-step code is asked here: BananaWiki Hosting asked for its own. *code_given* names the code given
     when an existing account was connected with its password (for the administrators' audit entry).
     """
+    keep = session.pop(KEEP_KEY, False) is True
     with db.transaction():
         fresh = users.get(user["id"])
         if fresh is None:
@@ -153,7 +157,8 @@ def _finish(user, next_url: str, *, code_given: str | None = None):
         if users.is_suspended(fresh):
             flash(_t("auth.suspended"), "error")
             return redirect(url_for("auth.login"))
-        auth.start_session(fresh, "hosting" + (f"+{code_given}" if code_given else ""))
+        auth.start_session(fresh, "hosting" + (f"+{code_given}" if code_given else ""), keep_signed_in=keep,
+                           via_hosting=True)
     _audit_sign_in(fresh)
     response = redirect(auth.landing(fresh, next_url or None))
     security.set_device_cookie(response, fresh)

@@ -44,7 +44,9 @@ def worker_browser(app, make_user, monkeypatch, chromium):
     setup_models(app)
     make_user("alice")
     make_user("bob")
-    app.config["BC"] = replace(app.config["BC"], inference_local=False, inference_outage_mode="shutdown")
+    # The clock jumps a day ahead: without idle_minutes=0 the page would sign out for inactivity first.
+    app.config["BC"] = replace(app.config["BC"], inference_local=False, inference_outage_mode="shutdown",
+                               idle_minutes=0)
     state = {"down": True}
     monkeypatch.setattr(health, "inference_down", lambda *args: state["down"])
     monkeypatch.setattr(health, "status", lambda: {"since": None})

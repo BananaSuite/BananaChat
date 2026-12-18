@@ -16,7 +16,8 @@
     <div class="sidebar-search">
       <label class="visually-hidden" for="chat-search">{{ t("chat.search_label") }}</label>
       {{ icon("search") }}
-      <input type="search" id="chat-search" placeholder="{{ t('chat.search_placeholder') }}" autocomplete="off" maxlength="200">
+      <input type="search" id="chat-search" placeholder="{{ t('chat.search_placeholder') }}" autocomplete="off" maxlength="200" data-search-shortcut aria-keyshortcuts="/">
+      <kbd class="search-key" aria-hidden="true">/</kbd>
     </div>
   </div>
   <nav class="sidebar-body" aria-label="{{ t('chat.history_label') }}">

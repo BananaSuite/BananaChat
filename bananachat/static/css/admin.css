@@ -1,16 +1,20 @@
-/* Administrator layout. */
-.admin-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - var(--topbar-height)); }
-/* One flat list of eleven entries: the current one has a quiet background and the yellow marker. */
+/* Administrator layout: the menu in a sidebar like BananaWiki's administration (groups under monospace
+   labels, 28px rows, the current one raised with a short primary tick), the page beside it. */
+.admin-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); min-height: calc(100vh - var(--topbar-height)); }
 .admin-nav { position: sticky; top: var(--topbar-height); align-self: start; height: calc(100vh - var(--topbar-height)); overflow-y: auto;
-  display: flex; flex-direction: column; gap: 1px; padding: 1rem .6rem 1.25rem; border-right: 1px solid var(--border); background: var(--sidebar); }
-.admin-nav a { display: flex; align-items: center; gap: .5rem; min-height: 2.125rem; padding: .32rem .55rem; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; font-size: var(--text-md); }
-.admin-nav a:hover { background: var(--surface-2); color: var(--text); }
-.admin-nav a[aria-current="page"] { background: var(--surface-2); color: var(--heading); font-weight: 500; box-shadow: inset 2px 0 0 var(--primary); }
-.admin-nav svg { width: 16px; height: 16px; flex: none; color: var(--text-muted); }
-.admin-nav a[aria-current="page"] svg { color: var(--heading); }
-.admin-nav a > span { min-width: 0; overflow-wrap: anywhere; }
-.admin-nav-mobile { display: none; }
-.admin-main { padding: 2rem clamp(1rem, 3vw, 2.5rem) 4rem; min-width: 0; width: 100%; max-width: var(--content-width); margin-inline: auto; }
+  display: flex; flex-direction: column; gap: 1rem; padding: .75rem .5rem 1rem; border-right: 1px solid var(--border); background: var(--sidebar);
+  scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.admin-nav-group { display: flex; flex-direction: column; gap: 1px; }
+.admin-nav-label { display: flex; align-items: center; min-height: 1.5rem; margin: 0 0 .125rem; padding: 0 .5rem;
+  font: var(--label); letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--text-faint); }
+.admin-nav a { position: relative; display: flex; align-items: center; gap: .5rem; min-height: var(--row-height); padding: .125rem .5rem;
+  border-radius: var(--radius-sm); color: var(--text-muted); text-decoration: none; font-size: var(--text-md);
+  transition: background-color var(--speed), color var(--speed); }
+.admin-nav a:hover { background: var(--hover); color: var(--text); }
+.admin-nav a[aria-current="page"] { background: var(--surface-2); color: var(--heading); font-weight: 500; }
+.admin-nav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 50%; width: 2px; height: .875rem; margin-top: -.4375rem;
+  border-radius: 1px; background: var(--primary); }
+.admin-main { padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 4rem; min-width: 0; width: 100%; max-width: var(--content-width); margin-inline: auto; }
 .admin-main [id] { scroll-margin-top: calc(var(--topbar-height) + 1rem); }
 .admin-toc { margin-bottom: 1.5rem; padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
 .admin-options { border-top: 1px solid var(--border); padding-top: 1rem; }
@@ -24,22 +28,26 @@
 .admin-main > :last-child .grid:has(> .request-card) { overflow-y: clip; }
 .admin-main > .grid:last-child > .settings-section, .admin-main > :last-child .grid > .request-card { margin-bottom: -1px; }
 .admin-main > :last-child .request-card:last-child { border-bottom: 0; }
-/* The menu is a disclosure row below 1024px: beside the 220px sidebar the page column would be narrower
-   than a phone held sideways. */
+/* Below 1024px the menu is one scrolling row of tabs above the page (beside the sidebar the page column would
+   be narrower than a phone held sideways); core.js keeps the current page in view and fades a cut-off edge. */
 @media (max-width: 1023px) {
   /* The navigation row keeps its height on short pages; only the content row grows. */
   .admin-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-content: start; }
-  .admin-nav-desktop { display: none; }
-  .admin-nav-mobile { display: block; min-width: 0; border-bottom: 1px solid var(--border); }
-  .admin-nav-mobile > summary { display: flex; align-items: center; gap: .6rem; min-height: 48px; padding: .65rem 1rem; list-style: none; cursor: pointer; font-size: var(--text-md); }
-  .admin-nav-mobile > summary::-webkit-details-marker { display: none; }
-  .admin-nav-mobile > summary > svg { width: 17px; height: 17px; flex: none; }
-  .admin-nav-mobile > summary > svg:last-child { margin-left: auto; }
-  .admin-nav-mobile[open] > summary > svg:last-child { transform: rotate(180deg); }
-  .admin-nav-mobile .admin-nav { position: static; height: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px .75rem; overflow: visible; border: 0; padding: 0 .75rem .75rem; background: none; }
-  .admin-nav-mobile .admin-nav a { min-height: 44px; }
+  .admin-nav { position: sticky; z-index: 30; height: auto; flex-direction: row; gap: 0; padding: 0 .5rem; overflow-x: auto; overflow-y: hidden;
+    border-right: 0; border-bottom: 1px solid var(--border); background: var(--bg); scrollbar-width: none; }
+  .admin-nav::-webkit-scrollbar { display: none; }
+  .admin-nav-group { display: contents; }
+  .admin-nav-label { display: none; }
+  .admin-nav a { flex: none; min-height: 2.5rem; padding: 0 .625rem; border-radius: 0; white-space: nowrap; box-shadow: inset 0 -2px transparent; }
+  .admin-nav a:hover { background: none; }
+  .admin-nav a[aria-current="page"] { background: none; box-shadow: inset 0 -2px var(--primary); }
+  .admin-nav a[aria-current="page"]::before { display: none; }
+  .admin-nav[data-overflow="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+  .admin-nav[data-overflow="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+  .admin-nav[data-overflow="both"] { mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
   .admin-main { padding-top: 1.25rem; }
 }
+@media (pointer: coarse) { .admin-nav a { min-height: var(--touch-target); } }
 
 /* ----- page furniture ------------------------------------------------------ */
 .admin-header h1 { display: flex; align-items: center; gap: .5rem; }

@@ -152,7 +152,9 @@ amount per five hours; see [Architecture → Limits](architecture.md#limits).
 | `BC_LOGIN_FAILURES_PER_ACCOUNT` | `10` | Failed sign-ins per account in 15 minutes (counted apart for each browser that signed in to it before). Successful sign-ins never count. |
 | `BC_SIGNUPS_PER_HOUR` | `30` | Accounts created per client address and hour. Raise it when many people sign up from one network. |
 | `BC_SIGNUP_FAILURES_PER_HOUR` | `20` | Failed sign-up attempts (wrong invitation code, taken name) per client address and hour. |
-| `BC_SESSION_DAYS` | `7` | Days of inactivity before a sign-in expires. |
+| `BC_SESSION_DAYS` | `7` | Days of inactivity before a sign-in expires; its cookie also ends with the browser. |
+| `BC_IDLE_MINUTES` | `10` | A sign-in without **Keep me signed in** (a shared or public computer) ends after this many minutes without activity: opening pages, typing, clicking or scrolling; requests the pages make by themselves do not count. The open page then shows the sign-in page. `0` switches it off. |
+| `BC_REMEMBER_DAYS` | `30` | Days of inactivity before a sign-in with **Keep me signed in** expires (ticked on the sign-in page, or on BananaWiki Hosting for its sign-ins); its cookie outlives the browser. |
 | `BC_SECRET_KEY` / `SECRET_KEY` | generated | Signs session cookies, and derives the keys that encrypt external provider API keys and authenticator-app secrets. By default a random key is created once in `<instance>/.secret_key` (mode 0600). Changing it signs everyone out, makes stored provider keys unreadable (enter them again) and stops authenticator-app codes from working (those accounts sign in with a recovery code and set two-step verification up again); keep it with the instance data in backups. |
 | `BC_SETUP_TOKEN` | derived from the key | Token required to create the first administrator. Without it, the token is printed in the log until setup is complete. |
 | `BC_PASSWORD_HASH_METHOD` | `auto` | Werkzeug hashing method; `auto` uses scrypt. Older hashes are upgraded at sign-in. |

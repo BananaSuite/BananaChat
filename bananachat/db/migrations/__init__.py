@@ -36,6 +36,7 @@ from .v31_easter_eggs import upgrade as v31_easter_eggs
 from .v32_simpler_appearance import upgrade as v32_simpler_appearance
 from .v33_hosting_signin_round3 import upgrade as v33_hosting_signin_round3
 from .v34_announcement_text import upgrade as v34_announcement_text
+from .v35_keep_signed_in import upgrade as v35_keep_signed_in
 
 # The on-disk identity of BananaChat databases. The value is ASCII "BAIA" and
 # dates from when the project was named BananaAI; every existing database
@@ -77,6 +78,7 @@ MIGRATIONS = (
     v32_simpler_appearance,
     v33_hosting_signin_round3,
     v34_announcement_text,
+    v35_keep_signed_in,
 )
 
 SCHEMA_VERSION = len(MIGRATIONS)

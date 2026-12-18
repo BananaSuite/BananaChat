@@ -170,6 +170,32 @@ administrator) and `act_expires_at`. BananaChat then:
 
 No two-step code is asked and no device cookie is issued for such a session.
 
+## Staying signed in, and one sign-out for the suite
+
+BananaWiki Hosting, its wikis, BananaChat and BananaGit sign in and out together when they share the portal:
+
+- **Keep me signed in** on the sign-in page keeps the session for `BC_REMEMBER_DAYS` (30) days without use,
+  across browser restarts; without it the cookie ends with the browser and the session after
+  `BC_SESSION_DAYS`. A BananaWiki Hosting sign-in follows the choice made on the portal's sign-in page (its
+  `keep_signed_in` claim), so it is made once for every app.
+- **Signing out** of an account connected to BananaWiki Hosting signs it out of everything: BananaChat asks
+  the portal (`POST /oauth/signout` with the app's client id and secret), which ends the account's portal
+  sessions and tells every wiki and app it signed in to.
+- **Signing out of the portal, a wiki or BananaGit** reaches BananaChat through the portal's list of
+  sign-outs (`GET /oauth/signouts`, read every minute by the `hosting-signouts` background job): the account's
+  sessions that BananaWiki Hosting started before the sign-out end. Sessions started with a password here stay,
+  as on the wikis and BananaGit. A portal from before this feature has no list; nothing happens then.
+
+- **Signing out after inactivity** (shared and public computers): a session without **Keep me signed in** ends
+  after `BC_IDLE_MINUTES` (10) nobody uses it, here as on the portal, the wikis and BananaGit; each counts its
+  own activity. Opening a page or sending a form yourself counts (browsers mark those navigations
+  `Sec-Fetch-User: ?1`), and so do typing, clicking and scrolling, which the page reports at most once a minute
+  (`POST /session/activity`); requests the pages make by themselves (status checks, polling) do not. When the
+  time is up the open page goes to `/session/idle`, which ends the session and shows the sign-in page, so
+  nothing stays on the screen; a session another tab kept in use goes back.
+
+Nothing needs configuring beyond the three `BC_HOSTING_OAUTH_*` settings.
+
 ## Linking accounts (administrators)
 
 **Admin → Users → BananaWiki Hosting** lists every account with its link and

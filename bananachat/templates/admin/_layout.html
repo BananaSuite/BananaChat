@@ -1,40 +1,45 @@
 {#- Layout for every administrator page.
-    Blocks: title, admin_content, scripts, styles. Set `section` to the page's area (see `admin_nav`). -#}
+    Blocks: title, admin_content, scripts, styles. Set `section` to the page's area (see `admin_groups`). -#}
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon %}
 {% block body_class %}admin-page{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% block admin_styles %}{% endblock %}{% endblock %}
 {% block content %}
-{#- (key, endpoint, label, icon, the `section` values that belong to the entry) -#}
-{%- set admin_nav = [
-  ("dashboard", "admin.dashboard", "Dashboard", "sidebar", ["dashboard"]),
-  ("users", "admin.users", "Users", "users", ["users", "invites"]),
-  ("models", "admin.models", "Models", "layers", ["models"]),
-  ("access", "admin.access", "Access", "shield", ["access"]),
-  ("limits", "admin.quotas", "Limits", "sliders", ["quotas"]),
-  ("personalities", "admin.personalities", "Personalities", "user", ["personalities"]),
-  ("workers", "admin.workers", "Workers", "server", ["workers"]),
-  ("agents", "admin.agents", "Cloud sessions", "terminal", ["agents"]),
-  ("music", "admin.music", "Music", "music", ["music"]),
-  ("activity", "admin.metrics", "Activity", "chart", ["metrics", "audit", "chats", "errors"]),
-  ("settings", "admin.settings", "Settings", "settings", ["settings", "migration"]),
+{#- Groups of (key, endpoint, label, the `section` values that belong to the entry), as in BananaWiki's
+    administration menu: one list, grouped under monospace labels. On phones the same list is one scrolling
+    row with the current page in view (core.js), not a second copy of the menu. -#}
+{%- set admin_groups = [
+  ("", [("dashboard", "admin.dashboard", "Dashboard", ["dashboard"])]),
+  ("People", [
+    ("users", "admin.users", "Users", ["users", "invites"]),
+    ("access", "admin.access", "Access", ["access"]),
+    ("limits", "admin.quotas", "Limits", ["quotas"]),
+  ]),
+  ("Models", [
+    ("models", "admin.models", "Models", ["models"]),
+    ("personalities", "admin.personalities", "Personalities", ["personalities"]),
+  ]),
+  ("Compute", [
+    ("workers", "admin.workers", "Workers", ["workers"]),
+    ("agents", "admin.agents", "Cloud sessions", ["agents"]),
+  ]),
+  ("Site", [
+    ("music", "admin.music", "Music", ["music"]),
+    ("activity", "admin.metrics", "Activity", ["metrics", "audit", "chats", "errors"]),
+    ("settings", "admin.settings", "Settings", ["settings", "migration"]),
+  ]),
 ] -%}
-{% set current = namespace(label="Dashboard", icon="sidebar") %}
-{% for key, endpoint, label, icon_name, sections in admin_nav if section in sections %}
-  {% set current.label = label %}{% set current.icon = icon_name %}
-{% endfor %}
-{% macro navigation() -%}
-  {% for key, endpoint, label, icon_name, sections in admin_nav if has_endpoint(endpoint) %}
-  <a href="{{ url_for(endpoint) }}"{% if section in sections %} aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
-  {% endfor %}
-{%- endmacro %}
 {#- The administration is English-only: mark it so screen readers use English pronunciation (WCAG 3.1.2). -#}
 <div class="admin-shell"{% if lang != "en" %} lang="en"{% endif %}>
-  <nav class="admin-nav admin-nav-desktop" aria-label="Administration">{{ navigation() }}</nav>
-  <details class="admin-nav-mobile" data-menu>
-    <summary>{{ icon(current.icon) }}<span>{{ current.label }}</span>{{ icon("chevron-down") }}</summary>
-    <nav class="admin-nav" aria-label="Administration">{{ navigation() }}</nav>
-  </details>
+  <nav class="admin-nav" aria-label="Administration" data-scroll-row>
+    {% for group_label, entries in admin_groups %}
+    <div class="admin-nav-group">
+      {% if group_label %}<p class="admin-nav-label" aria-hidden="true">{{ group_label }}</p>{% endif %}
+      {% for key, endpoint, label, sections in entries if has_endpoint(endpoint) %}
+      <a href="{{ url_for(endpoint) }}"{% if section in sections %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </nav>
   <div class="admin-main">
     {% block admin_content %}{% endblock %}
   </div>

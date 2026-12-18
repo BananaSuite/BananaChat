@@ -6,6 +6,7 @@ import hmac
 import logging
 import sqlite3
 import time
+from datetime import timedelta
 
 from flask import Blueprint, current_app, flash, g, redirect, render_template, request, session, url_for
 
@@ -107,6 +108,7 @@ def login():
 
     username = (request.form.get("username") or "").strip()[:64]
     password = request.form.get("password") or ""
+    keep_signed_in = request.form.get("keep_signed_in") in ("1", "on", "true")
     user = users.get_by_username(username)
     device = security.device_cookie_nonce(user) if user else None
     # A browser that has signed in to this account before is counted apart from
@@ -160,9 +162,9 @@ def login():
             fresh = users.get(fresh["id"])
         if two_step.enabled(fresh["id"]):
             # The password was right; the session starts once a code is accepted.
-            await_code(fresh, next_url)
+            await_code(fresh, next_url, keep_signed_in=keep_signed_in)
             return redirect(url_for("auth.two_step"))
-        start_session(fresh, "password")
+        start_session(fresh, "password", keep_signed_in=keep_signed_in)
     response = redirect(landing(fresh, next_url))
     # Signed with the current password hash (rehashed above if needed).
     security.set_device_cookie(response, fresh)
@@ -233,10 +235,14 @@ def allow_attempt(user, device: str | None) -> bool:
             and security.allow("login-known", config.login_attempts_per_minute * KNOWN_BROWSER_ADDRESS_FACTOR, 60))
 
 
-def start_session(user, method: str) -> None:
-    """Sign *user* in, inside the caller's transaction; the session counts as just confirmed."""
+def start_session(user, method: str, *, keep_signed_in: bool = False, via_hosting: bool = False) -> None:
+    """Sign *user* in, inside the caller's transaction; the session counts as just confirmed.
+
+    *keep_signed_in*: "Keep me signed in" was ticked here, or on BananaWiki Hosting; *via_hosting*: BananaWiki
+    Hosting signed the person in (security.login).
+    """
     users.touch_login(user["id"])
-    security.login(user)
+    security.login(user, keep_signed_in=keep_signed_in, via_hosting=via_hosting)
     users.mark_session_verified(security.current_session_hash())
     if user["role"] == "admin":
         users.audit(user, "auth.admin_login", details={"method": method}, ip_address=security.client_ip())
@@ -256,14 +262,15 @@ def landing(user, next_url: str | None) -> str:
 FIRST_STEPS = ("password", "hosting", "recovery")
 
 
-def await_code(user, next_url: str | None, first_step: str = "password") -> None:
+def await_code(user, next_url: str | None, first_step: str = "password", *, keep_signed_in: bool = False) -> None:
     """Keep the sign-in pending until :func:`two_step` accepts a code."""
     language = session.get("language")
     session.clear()
     if language:
         session["language"] = language
     session[TWO_STEP_PENDING_KEY] = {"user": user["id"], "at": time.time(), "via": first_step,
-                                     "fingerprint": two_step.fingerprint(user), "next": next_url or ""}
+                                     "fingerprint": two_step.fingerprint(user), "next": next_url or "",
+                                     "keep": bool(keep_signed_in)}
 
 
 def _pending_sign_in():
@@ -325,7 +332,7 @@ def two_step_code():
             # The recovery page is for administrators only, and passwords stop with hosting-only sign-in (web.hosting).
             flash(_t("two_step.sign_in_again"), "info")
             return redirect(url_for("auth.login"))
-        start_session(fresh, f"{first_step}+{method}")
+        start_session(fresh, f"{first_step}+{method}", keep_signed_in=bool(state.get("keep")))
     if method == "recovery_code":
         if security.allow("auth-recovery-code-audit", RECOVERY_CODE_AUDITS, RECOVERY_CODE_AUDIT_SECONDS,
                           key="user:" + fresh["id"]):
@@ -450,6 +457,31 @@ def _signup(mode: str, created: list):
     return redirect(url_for("core.index"))
 
 
+# ----- activity (sessions that end after some minutes without it) -------------
+
+@bp.post("/session/activity", endpoint="session_activity")
+@security.login_required
+def session_activity():
+    """Typing, clicking or scrolling on an open page (core.js): keeps a session that is not kept signed in.
+    The activity itself is recorded before the view (security.load_current_user)."""
+    return "", 204
+
+
+@bp.get("/session/idle", endpoint="session_idle")
+def session_idle():
+    """Where an open page goes once nobody used it for BC_IDLE_MINUTES (core.js): the session ends and the
+    sign-in page replaces what was on the screen. A session that another tab kept in use goes back."""
+    next_url = security.safe_next_url(request.args.get("next")) or url_for("core.index")
+    if security.current_user() is not None:
+        seconds = security.idle_seconds()
+        if not seconds or users.idle_for(g.auth_session) < timedelta(seconds=seconds) - users.IDLE_GRACE:
+            return redirect(next_url)  # kept signed in, or used in another tab meanwhile
+        security.logout()
+    # The reason travels in the address, not as a flashed message: a request the old page still had under way
+    # could answer with the cookie from before and take the message with it.
+    return redirect(url_for("auth.login", next=next_url, idle=1))
+
+
 # ----- sign out -------------------------------------------------------------
 
 @bp.route("/logout", methods=["GET", "POST"])
@@ -459,6 +491,11 @@ def logout():
         if security.current_user() is None:
             return redirect(url_for("auth.login"))
         return _render("auth/logout.html")
+    # An account linked to BananaWiki Hosting is signed out of the whole suite (the portal, its wikis, BananaGit
+    # and this site on other devices); someone acting as the account only leaves.
+    user = security.current_user()
+    if user is not None and security.acting() is None:
+        hosting_signin.sign_out_everywhere(user["id"])
     security.logout()
     flash(_t("auth.signed_out"), "info")
     return redirect(url_for("auth.login"))

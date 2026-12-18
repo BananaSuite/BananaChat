@@ -56,6 +56,14 @@ def check_model_recovery(app) -> None:
     model_recovery.check(config)
 
 
+@background.job("hosting-signouts", every=60, initial_delay=40)
+def hosting_signouts(app) -> None:
+    """Sign-outs from BananaWiki Hosting: signing out of the portal, a wiki or BananaGit ends the sessions here."""
+    from bananachat.services import hosting_signin
+
+    hosting_signin.apply_signouts()
+
+
 @background.job("expire-sessions", every=3600, initial_delay=30)
 def expire(app) -> None:
     users.purge_expired_sessions()

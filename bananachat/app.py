@@ -9,7 +9,7 @@ import secrets
 import sqlite3
 from datetime import timedelta
 
-from flask import Flask, Request, g, render_template, request, session
+from flask import Flask, Request, flash, g, render_template, request, session
 from flask.json.provider import DefaultJSONProvider
 from werkzeug.routing import IntegerConverter
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
@@ -123,7 +123,8 @@ def create_app(config: Config | None = None, *, testing: bool = False) -> Flask:
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SECURE=config.secure_cookies,
         SESSION_COOKIE_SAMESITE="Lax",
-        PERMANENT_SESSION_LIFETIME=timedelta(days=config.session_days),
+        # The cookie of a "Keep me signed in" session; any other ends with the browser (security.login).
+        PERMANENT_SESSION_LIFETIME=timedelta(days=max(config.session_days, config.remember_days)),
         MAX_CONTENT_LENGTH=DEFAULT_BODY_LIMIT,
         MAX_FORM_MEMORY_SIZE=DEFAULT_BODY_LIMIT,
         JSON_SORT_KEYS=False,
@@ -231,6 +232,9 @@ def _install_hooks(app: Flask) -> None:
             request.max_content_length = limit
             request.max_form_memory_size = limit
         g.lang = _language()
+        if security.idle_signed_out():
+            # Shown on the next page, the sign-in page that replaces what was on the screen.
+            flash(translate(g.lang, "auth.idle_signed_out", minutes=app.config["BC"].idle_minutes), "info")
 
         if not g.settings.get("setup_done") and request.endpoint not in ("auth.setup", "core.health",
                                                                            "core.status_report", "core.set_language"):
@@ -309,6 +313,7 @@ def _install_template_helpers(app: Flask) -> None:
         product_version=__version__,
         csrf_token=security.csrf_token,
         form_token=security.form_token,
+        idle_seconds=security.idle_seconds,
         language_names=LANGUAGE_NAMES,
     )
     app.jinja_env.filters.update(

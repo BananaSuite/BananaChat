@@ -6,11 +6,11 @@
   line-height: 0; border-radius: var(--radius-sm); touch-action: manipulation; }
 /* The sprite's two empty left columns go into the bar's padding, and the name follows the art at the brand's
    .55rem gap plus 2px instead of the bar's gap (1.25rem, .5rem with the menu collapsed). */
-.topbar > .mascot { margin-left: -2px; }
-.topbar > .mascot + .brand { margin-left: calc(2px + .55rem - 1.25rem); }
-.topbar.nav-collapsed > .mascot + .brand { margin-left: calc(2px + .55rem - .5rem); }
+/* The sprite's two empty left columns go into the bar's padding; the name follows the art as in BananaWiki. */
+.topbar > .mascot { margin-left: -3px; }
+.topbar > .mascot + .brand { margin-left: -.25rem; }
 .mascot__body { display: inline-block; animation: mascot-bob 2.4s steps(1, end) infinite; }
-.mascot .mascot-sprite { display: block; width: 32px; height: 32px; transition: transform .15s steps(2, end); }
+.mascot .mascot-sprite { display: block; width: 24px; height: 24px; transition: transform .15s steps(2, end); }
 .mascot:focus-visible .mascot-sprite { transform: rotate(-8deg); }
 /* Touch screens keep :hover after a tap, which would leave the banana tilted. */
 @media (hover: hover) {
@@ -21,9 +21,8 @@
 /* Fingers get the touch size, the sprite centred; the art stays in place and the name follows the box. */
 @media (pointer: coarse) {
   .mascot { min-width: var(--touch-target); min-height: var(--touch-target); align-items: center; justify-content: center; }
-  .topbar > .mascot { margin-left: -8px; }
-  .topbar > .mascot + .brand { margin-left: -1.25rem; }
-  .topbar.nav-collapsed > .mascot + .brand { margin-left: -.5rem; }
+  .topbar > .mascot { margin-left: -10px; }
+  .topbar > .mascot + .brand { margin-left: -.75rem; }
 }
 
 .mascot-sprite .mascot__eyes { animation: mascot-blink 5s steps(1, end) infinite; }
@@ -33,12 +32,12 @@
 .mascot__glint { opacity: 0; }
 .mascot--shades-drop .mascot__glint { animation: mascot-glint .32s steps(1, end) .5s; }
 
-@keyframes mascot-bob { 0% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes mascot-bob { 0% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
 @keyframes mascot-blink { 0%, 100% { opacity: 1; } 94% { opacity: 0; } 97% { opacity: 1; } }
-@keyframes mascot-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-8px); }
-  70% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
-@keyframes mascot-hop-high { 0% { transform: translateY(0); } 40% { transform: translateY(-12px); }
-  70% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
+@keyframes mascot-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px); }
+  70% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+@keyframes mascot-hop-high { 0% { transform: translateY(0); } 40% { transform: translateY(-9px); }
+  70% { transform: translateY(-4.5px); } 100% { transform: translateY(0); } }
 /* Whole art pixels, falling faster each frame, with one pixel of bounce. */
 @keyframes mascot-shades-drop { 0% { transform: translateY(-8px); } 14% { transform: translateY(-7px); }
   28% { transform: translateY(-5px); } 42% { transform: translateY(-2px); } 56% { transform: translateY(0); }

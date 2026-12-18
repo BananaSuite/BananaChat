@@ -58,6 +58,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from flask import current_app, g, session, url_for
 
+from bananachat import db
 from bananachat.db import hosting_links, users
 from bananachat.db import settings as site_settings
 from bananachat.services import upstream
@@ -277,6 +278,8 @@ class Profile:
     auth_time: int | None = None
     act: dict | None = None
     act_until: datetime | None = None
+    # "Keep me signed in" as chosen on the portal (its ``keep_signed_in`` claim): the session here follows it.
+    keep_signed_in: bool = False
 
 
 def _valid_sub(value) -> bool:
@@ -333,7 +336,8 @@ def fetch_profile(token: str, token_data: dict | None = None) -> Profile:
     source = data if data.get("act") is not None or extra.get("act") is None else extra
     act, until = _acting(source, sub)
     auth_time = _unix_seconds(data["auth_time"]) if "auth_time" in data else _unix_seconds(extra.get("auth_time"))
-    return Profile(sub=sub, username=name, auth_time=auth_time, act=act, act_until=until)
+    keep = data["keep_signed_in"] if "keep_signed_in" in data else extra.get("keep_signed_in")
+    return Profile(sub=sub, username=name, auth_time=auth_time, act=act, act_until=until, keep_signed_in=keep is True)
 
 
 def complete(code: str, state: str) -> Profile:
@@ -395,6 +399,106 @@ def suggest_username(portal_username: str) -> str:
         candidate = f"{base[:24]}_{secrets.token_hex(3)}"
         if name_problem(candidate) is None:
             return candidate
+
+
+# ----- one sign-out for the suite -----------------------------------------------------
+# Signing out here asks BananaWiki Hosting to sign the portal account out of everything it signed in to (the
+# portal, its wikis, BananaGit, this site on other devices); signing out of any of those reaches this site
+# through the portal's list of sign-outs, read every minute by :func:`apply_signouts`, which ends the sessions
+# BananaWiki Hosting started here.
+
+SIGNOUT_PAGES_PER_RUN = 5
+
+
+def sign_out_everywhere(user_id: str) -> bool:
+    """Ask the portal to sign the portal account linked to *user_id* out of the whole suite; True when it took
+    the request. Best effort: signing out here never waits for, or depends on, the portal."""
+    if not configured():
+        return False
+    link = link_of(user_id)
+    if link is None:
+        return False
+    try:
+        status, _data = _request("POST", "/oauth/signout", body=urlencode({"account_id": link["account_id"]}).encode(),
+                                 headers={"Authorization": _client_auth(), "Accept": "application/json",
+                                          "Content-Type": "application/x-www-form-urlencoded"})
+    except OAuthError as error:
+        log.warning("Signing out of BananaWiki Hosting failed: %s", error)
+        return False
+    if status != 200:
+        log.warning("Signing out of BananaWiki Hosting failed: the portal answered %s", status)
+    return status == 200
+
+
+def _signout_cursor() -> int:
+    return int(db.scalar("SELECT cursor FROM hosting_signout_state WHERE id=1", default=0) or 0)
+
+
+def _save_signout_cursor(cursor: int) -> None:
+    db.execute("INSERT INTO hosting_signout_state (id, cursor, checked_at) VALUES (1, ?, ?) "
+               "ON CONFLICT(id) DO UPDATE SET cursor=excluded.cursor, checked_at=excluded.checked_at", (cursor, db.now()))
+
+
+def _signout_event(event, cursor: int):
+    """``(id, portal account id, when)`` of a sign-out the portal sent, or None when it is not well formed."""
+    if not isinstance(event, dict):
+        return None
+    event_id, account_id = event.get("id"), event.get("account_id")
+    moment = db.parse_timestamp(event.get("at")) if isinstance(event.get("at"), str) else None
+    if type(event_id) is not int or not cursor < event_id < 2**63 or not _valid_sub(account_id) or moment is None:
+        return None
+    # Never later than now: a sign-out cannot reach sessions that start after it is applied.
+    return event_id, account_id, min(db.timestamp(moment), db.now())
+
+
+def apply_signouts() -> int:
+    """Carry out BananaWiki Hosting's sign-outs here; returns how many sessions ended.
+
+    Each event ends the BananaWiki Hosting sessions of the account linked to its portal account that started at
+    or before it; sessions started with a password here stay, as on the wikis and BananaGit.
+    A portal without the endpoint (404, an older release) is left alone; any other failure is logged and
+    retried on the next run from the same cursor.
+    """
+    if not configured():
+        return 0
+    cursor, ended = _signout_cursor(), 0
+    for _page in range(SIGNOUT_PAGES_PER_RUN):
+        try:
+            status, data = _request("GET", "/oauth/signouts?" + urlencode({"after": cursor}),
+                                    headers={"Authorization": _client_auth(), "Accept": "application/json"})
+        except OAuthError as error:
+            log.warning("BananaWiki Hosting sign-outs could not be fetched: %s", error)
+            return ended
+        if status == 404:
+            return ended
+        if status != 200 or not isinstance(data, dict) or not isinstance(data.get("events"), list):
+            log.warning("BananaWiki Hosting sign-outs could not be fetched: the portal answered %s", status)
+            return ended
+        latest = data.get("latest")
+        if type(latest) is int and 0 <= latest < cursor:
+            # The portal was restored from an older backup and its ids start over: reading them again only
+            # reaches sessions that started before each sign-out.
+            cursor = 0
+            with db.transaction():
+                _save_signout_cursor(cursor)
+            continue
+        events = [_signout_event(event, cursor) for event in data["events"]]
+        if any(event is None for event in events):
+            log.warning("BananaWiki Hosting sign-outs refused: the portal sent an invalid event")
+            return ended
+        with db.transaction():
+            for event_id, account_id, moment in sorted(events):  # type: ignore[type-var]
+                user = linked_user(account_id)
+                if user is not None:
+                    ended += db.execute("DELETE FROM auth_sessions WHERE user_id=? AND via_hosting=1 AND created_at<=?",
+                                        (user["id"], moment)).rowcount
+                cursor = max(cursor, event_id)
+            _save_signout_cursor(cursor)
+        if not data.get("more") or not events:
+            break
+    if ended:
+        log.info("BananaWiki Hosting sign-outs ended %s session(s)", ended)
+    return ended
 
 
 # ----- links ----------------------------------------------------------------------

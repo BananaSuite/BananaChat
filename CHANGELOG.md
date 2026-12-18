@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Five database migrations (schema version 34): `v30_hosting_signin`
+Six database migrations (schema version 35): `v30_hosting_signin`
 adds the `hosting_links` table and `site_settings.signin_mode`; nothing changes
 until an administrator chooses another sign-in mode. `v31_easter_eggs` adds
 `site_settings.easter_egg_configs` and the `easter_egg_finds` table; the
@@ -15,6 +15,41 @@ confirmation columns of `auth_sessions`, and
 `site_settings.hosting_allow_acting` and `hosting_lookup_token`.
 `v34_announcement_text` empties an announcement whose switch was off: the
 switch is gone and an announcement shows whenever it has a text.
+`v35_keep_signed_in` adds `auth_sessions.keep_signed_in` (1 for the sessions
+that exist, which were all kept) and `via_hosting`, and the
+`hosting_signout_state` table.
+
+### One interface for the suite
+
+- BananaChat and BananaWiki share one design: a slim 40px top bar with the
+  sections after the name, a theme switch and the account button (initial,
+  name and menu); 28px menu rows in every sidebar and menu, the current one
+  marked with a short yellow tick; monospace labels for groups, table
+  headings, counts and keys; 3px corners on controls and 5px on panels.
+- The administration menu is grouped (People, Models, Compute, Site) and, on
+  phones and tablets, one scrolling row instead of a second copy of the menu.
+- Fewer duplicates: the account menu's first row is the account itself, the
+  chat header's menu no longer repeats Share (or End for a chat without
+  history), and Attach and Options are icon buttons beside the pickers.
+- `/` focuses the chat search, as it focuses the page search on the wikis.
+- The sign-in page shows one message at a time, at the top of the card and in
+  the same words as the wikis and the portal ("You are signed out.", "Sign in
+  to continue." when a page needs an account).
+
+### Keep me signed in, one sign-out
+
+- **Keep me signed in** on the sign-in page (`BC_REMEMBER_DAYS`, 30 days);
+  without it the session ends with the browser. A BananaWiki Hosting sign-in
+  follows the choice made on the portal.
+- **Signing out after inactivity** (shared and public computers): a session
+  without **Keep me signed in** ends after `BC_IDLE_MINUTES` (10) nobody uses
+  it; opening pages, typing, clicking and scrolling count, requests the pages
+  make by themselves do not. The open page then shows the sign-in page, and
+  the sign-in page says so under the box.
+- Signing out of an account connected to BananaWiki Hosting signs it out of
+  the portal, its wikis and BananaGit; signing out of any of those ends the
+  BananaWiki Hosting sessions here within a minute. See
+  [hosting sign-in](docs/hosting-signin.md#staying-signed-in-and-one-sign-out-for-the-suite).
 
 ### Easter eggs you design
 

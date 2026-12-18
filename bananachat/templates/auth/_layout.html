@@ -15,15 +15,20 @@
     </a>
     {% if status_notices | selectattr('visible') | list %}<div class="auth-status">{% include "partials/status_banner.html" %}</div>{% endif %}
     <div class="card">
+      {#- At most one place for messages, at the top of the card as on the wikis and the portal: what just
+          happened (flashed), else why this page asks (the notice block, e.g. "Sign in to continue"). -#}
       {%- set flashes = get_flashed_messages(with_categories=true) %}
-      {%- if flashes %}
+      {%- set notice = "" if flashes else self.notice() | trim %}
+      {%- if flashes or notice %}
       <div class="auth-messages stack-sm" id="auth-messages">
-        {%- for category, text in flashes %}
+        {%- for category, text in flashes | unique(attribute=1) %}
         {%- set tone = category if category in ("success", "error", "warning") else "info" %}
         <div class="alert alert-{{ tone }}" role="{{ 'alert' if tone == 'error' else 'status' }}">{{ icon({"success": "check", "error": "alert", "warning": "alert"}.get(tone, "info")) }}<p>{{ text }}</p></div>
         {%- endfor %}
+        {%- if notice %}<div class="alert alert-info" role="status">{{ icon("info") }}<p>{{ notice }}</p></div>{% endif %}
       </div>
       {%- endif %}
+      {%- if false %}{% block notice %}{% endblock %}{% endif %}
       {% block card %}{% endblock %}
     </div>
     <div class="auth-footer">

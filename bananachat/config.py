@@ -148,6 +148,10 @@ class Config:
     session_cookie_name: str = "bc_session"
     secure_cookies: bool = False
     session_days: int = 7
+    # "Keep me signed in": how long such a session lasts without use (its cookie outlives the browser).
+    remember_days: int = 30
+    # Any other session ends after this many minutes without activity (a shared or public computer); 0: never.
+    idle_minutes: int = 10
     # Sign-in and sign-up throttling per client address (an IPv4 address or an
     # IPv6 /64). A browser that signed in to an account before has its own limits.
     login_attempts_per_minute: int = 60
@@ -576,6 +580,8 @@ def load_config(environ=None, *, load_secret=True) -> Config:
         session_cookie_name=_cookie_name(r),
         secure_cookies=r.flag("BC_SECURE_COOKIES", proxy_mode),
         session_days=r.integer("BC_SESSION_DAYS", 7, 1, 365),
+        remember_days=r.integer("BC_REMEMBER_DAYS", 30, 1, 365),
+        idle_minutes=r.integer("BC_IDLE_MINUTES", 10, 0, 1440),
         login_attempts_per_minute=r.integer("BC_LOGIN_ATTEMPTS_PER_MINUTE", 60, 1, 100000),
         login_failures_per_address=r.integer("BC_LOGIN_FAILURES_PER_ADDRESS", 20, 1, 100000),
         login_failures_per_account=r.integer("BC_LOGIN_FAILURES_PER_ACCOUNT", 10, 1, 1000),

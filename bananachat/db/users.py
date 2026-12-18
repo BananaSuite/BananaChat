@@ -364,7 +364,7 @@ MAX_SESSIONS_PER_ACCOUNT = 50
 
 
 def create_session(user_id: str, days: int, *, user_agent: str = "", ip_address: str = "",
-                   acting: dict | None = None) -> str:
+                   acting: dict | None = None, keep_signed_in: bool = True, via_hosting: bool = False) -> str:
     """Start a login session; returns the raw token for the cookie.
 
     An account keeps at most :data:`MAX_SESSIONS_PER_ACCOUNT` sessions: the ones used least recently end.
@@ -381,8 +381,10 @@ def create_session(user_id: str, days: int, *, user_agent: str = "", ip_address:
     with db.transaction():
         db.execute(
             "INSERT INTO auth_sessions (id_hash, user_id, created_at, last_seen_at, expires_at, user_agent, "
-            "ip_address, acting_sub, acting_name, acting_until) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (_hash(token), user_id, db.now(), db.now(), expires, user_agent[:300], ip_address[:64], *acting_values),
+            "ip_address, acting_sub, acting_name, acting_until, keep_signed_in, via_hosting) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (_hash(token), user_id, db.now(), db.now(), expires, user_agent[:300], ip_address[:64], *acting_values,
+             1 if keep_signed_in else 0, 1 if via_hosting or acting is not None else 0),
         )
         db.execute("DELETE FROM auth_sessions WHERE user_id=? AND id_hash NOT IN (SELECT id_hash FROM auth_sessions "
                    "WHERE user_id=? AND expires_at>? ORDER BY last_seen_at DESC, rowid DESC LIMIT ?)",
@@ -428,7 +430,7 @@ def load_session(token: str):
     if not token or len(token) > 128:
         return None, None
     row = db.one("SELECT s.id_hash, s.user_id, s.last_seen_at, s.expires_at, s.created_at, s.user_agent, "
-                 "s.acting_sub, s.acting_name, s.acting_until "
+                 "s.acting_sub, s.acting_name, s.acting_until, s.keep_signed_in "
                  "FROM auth_sessions s WHERE s.id_hash=? AND s.expires_at>?", (_hash(token), db.now()))
     if row is None:
         return None, None
@@ -436,10 +438,26 @@ def load_session(token: str):
     return (row, user) if user else (None, None)
 
 
-def refresh_session(session_row, days: int) -> None:
-    """Slide the expiry forward, at most every five minutes; never past the end of acting (``acting_until``)."""
+# How often a session's last activity is written: every five minutes, or every half minute for a session that
+# ends after some minutes without activity, so that it ends on time.
+REFRESH_EVERY = timedelta(minutes=5)
+IDLE_REFRESH_EVERY = timedelta(seconds=30)
+# The page reports activity at most once a minute, so the recorded activity may be up to that much older than
+# the last key press: a page that saw nobody for the whole time ends a session idle for this much less.
+IDLE_GRACE = timedelta(seconds=75)
+
+
+def idle_for(session_row) -> timedelta:
+    """How long ago the session's last activity was recorded."""
     seen = db.parse_timestamp(session_row["last_seen_at"])
-    if seen and datetime.now(timezone.utc) - seen < timedelta(minutes=5):
+    return datetime.now(timezone.utc) - seen if seen else timedelta(0)
+
+
+def refresh_session(session_row, days: int, *, every: timedelta = REFRESH_EVERY) -> None:
+    """Record activity and slide the expiry forward, at most once per *every*; never past the end of acting
+    (``acting_until``)."""
+    seen = db.parse_timestamp(session_row["last_seen_at"])
+    if seen and datetime.now(timezone.utc) - seen < every:
         return
     expires = db.now(timedelta(days=days))
     db.execute("UPDATE auth_sessions SET last_seen_at=?, "
