@@ -45,7 +45,6 @@ def test_page_renders_with_current_preferences(app, make_user):
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert 'id="page-data"' in html and 'name="theme_mode"' in html
-    assert browser.get("/account/customize").status_code == 200
     assert Browser(app).get("/customize").status_code == 302
 
 
@@ -87,7 +86,7 @@ def test_contrast_and_highlighting_have_three_levels(app, make_user):
     assert "semantic_" not in page
     # Letter spacing, the sidebar width and the easter eggs are under Advanced, closed.
     advanced = page[page.index('id="more-appearance"'):]
-    for name in ('name="letter_spacing"', 'name="sidebar_width"', 'name="egg_konami"'):
+    for name in ('name="letter_spacing"', 'name="sidebar_width"'):
         assert name in advanced
     assert "<details open" not in advanced
     saved = browser.post_json("/api/preferences", {"contrast": 5, "highlight": 3}).get_json()["preferences"]
@@ -134,16 +133,6 @@ def test_primary_button_text_follows_custom_color(app, make_user, theme, primary
     html = browser.get("/account").get_data(as_text=True)
     assert f"--palette-primary: {primary};" in html
     assert f"--palette-on-primary: {foreground};" in html
-
-
-def test_legacy_endpoints_still_work(app, make_user):
-    make_user("sam")
-    browser = _signed_in(app, "sam")
-    assert browser.post_json("/api/accessibility", {"contrast": 2}).get_json()["ok"] is True
-    assert browser.fetch("/api/accessibility").get_json()["contrast"] == 2
-    reset = browser.post_json("/api/accessibility/reset", {})
-    assert reset.get_json()["defaults"]["contrast"] == 0
-    assert _upload(browser, _image(), url="/api/accessibility/background").status_code == 200
 
 
 def test_background_is_reencoded_private_and_replaced(app, make_user):

@@ -28,7 +28,6 @@
 <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
 {% block footer %}{% include "partials/footer.html" %}{% endblock %}
 {% block toasts %}{% include "partials/toasts.html" %}{% endblock %}
-{% if current_user %}{% include "partials/music_player.html" ignore missing %}{% endif %}
 {% include "partials/boot.html" %}
 <script type="module" src="{{ url_for('static', filename='js/core.js') }}"></script>
 <script type="module" src="{{ url_for('static', filename='js/mascot.js') }}"></script>

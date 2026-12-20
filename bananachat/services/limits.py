@@ -183,7 +183,6 @@ class Effective:
     dynamic: Dynamic | None = None
     dynamic_applies: bool = False
     grants: tuple = ()
-    bonus: tuple = ("none", 1.0, 0.0)
 
     @property
     def unlimited(self) -> bool:
@@ -314,14 +313,6 @@ def _model_override(user_id: str, model_id: int):
 
 def _grants(user_id: str, at: str):
     return _once(("grants", user_id), lambda: store.active_grants(user_id, at))
-
-
-def _renounced(user_id: str, at: str) -> dict:
-    """Tokens the account renounced for others, in force now: ``{(pool, model_id, scope): (tokens, until)}``."""
-    def load():
-        return {(row["pool"], row["model_id"], row["scope"]): (float(row["tokens"] or 0), row["ends_at"])
-                for row in store.active_pledges(user_id, at)}
-    return _once(("renounced", user_id), load)
 
 
 def _effort_levels(user_id: str):
@@ -694,10 +685,9 @@ def _rate(enabled: bool, base_rules, custom_rules, *, dynamic: float | None, dyn
     return RateLimit(True, rules, custom, tuple(reasons))
 
 
-def _window(period: str, policy: dict, custom_tokens, *, tier, dynamic, dynamic_on, bonus,
+def _window(period: str, policy: dict, custom_tokens, *, tier, dynamic, dynamic_on,
             grants, started: datetime | None, used: float, length: timedelta,
-            limited_override: bool | None = None, capacity: float = 1.0,
-            renounced: tuple[float, str | None] = (0.0, None)) -> Window:
+            limited_override: bool | None = None, capacity: float = 1.0) -> Window:
     custom = custom_tokens is not None
     limited = (policy["enabled"] or custom) if limited_override is None else limited_override
     start, end = (started, started + length) if started else (None, None)
@@ -719,13 +709,6 @@ def _window(period: str, policy: dict, custom_tokens, *, tier, dynamic, dynamic_
     if capacity < 1:
         tokens *= capacity
         reasons.append(_reason("capacity", percent=_percent(capacity)))
-    mode, bonus_amount, _legacy_slow = bonus
-    if mode == "multiplier" and bonus_amount != 1.0:
-        tokens *= bonus_amount
-        reasons.append(_reason("music_multiplier", factor=f"{bonus_amount:g}"))
-    elif mode == "fixed":
-        tokens += bonus_amount
-        reasons.append(_reason("music_fixed", tokens=bonus_amount))
     unlimited, multipliers, extras = _grant_parts(grants, period)
     if unlimited:
         return Window(period, False, UNLIMITED, 0.0, used, 0.0, started is not None, start, end, base, custom,
@@ -736,10 +719,6 @@ def _window(period: str, policy: dict, custom_tokens, *, tier, dynamic, dynamic_
     for grant in extras:
         tokens += grant["amount"]
         reasons.append(_grant_reason(grant))
-    if renounced[0] > 0:
-        # Tokens the account renounced to support someone else's request (community consent).
-        tokens = max(0.0, tokens - renounced[0])
-        reasons.append(_reason("renounced", tokens=renounced[0], until=_until(renounced[1])))
     return Window(period, True, _whole(tokens), 0.0, used, 0.0, started is not None, start, end,
                   _whole(base), custom, tuple(reasons))
 
@@ -775,8 +754,6 @@ def effective(user, pool: str, *, usage: bool = True, now: datetime | None = Non
     dynamic = dynamic_for(user_id, now) if dynamic_applies else None
     grants = tuple(grant.to_dict() for grant in _grants(user_id, db.timestamp(now))
                    if grant["model_id"] is None and grant["pool"] in (None, pool))
-    bonus = _once(("bonus", user_id), lambda: credits.music_bonus(user_id, settings))
-    weekly_bonus = ("fixed", credits.music_weekly_fixed(settings), 0.0) if bonus[0] == "fixed" else bonus
 
     window_start = week_start = None
     regular_used = slow_used = weekly_used = 0.0
@@ -788,23 +765,21 @@ def effective(user, pool: str, *, usage: bool = True, now: datetime | None = Non
 
     multiplier = dynamic.multiplier if dynamic else None
     common = {"tier": tier, "dynamic": multiplier, "grants": grants}
-    renounced = _renounced(user_id, db.timestamp(now))
     window = _window("window", policy["window"], _custom(override, "window_tokens", policy["window"], "tokens", tier),
-                     bonus=bonus, **common,
+                     **common,
                      dynamic_on=policy["window"]["dynamic"], started=window_start,
                      used=round(regular_used + slow_used, 2), length=WINDOW,
-                     limited_override=False if prefs.token_exempt else None,
-                     renounced=renounced.get((pool, None, "window"), (0.0, None)))
+                     limited_override=False if prefs.token_exempt else None)
     weekly = _window("weekly", policy["weekly"], _custom(override, "weekly_tokens", policy["weekly"], "tokens", tier),
-                     bonus=weekly_bonus, **common,
+                     **common,
                      dynamic_on=policy["weekly"]["dynamic"], started=week_start, used=round(weekly_used, 2),
                      limited_override=False if prefs.token_exempt else None,
-                     length=WEEK, renounced=renounced.get((pool, None, "weekly"), (0.0, None)))
+                     length=WEEK)
     rate = RateLimit(False, reasons=(_reason("not_limited"),)) if prefs.rate_exempt else _rate(
         policy["rate"]["enabled"], policy["rate"]["rules"], override.rate_rules, dynamic=multiplier,
         dynamic_on=policy["rate"]["dynamic"], grants=grants)
     return Effective(pool, False, rate, window, weekly, prefs.speed, tier, tiers_apply, dynamic, dynamic_applies,
-                     grants, bonus)
+                     grants)
 
 
 def _custom(override, name: str, section: dict, key: str, tier) -> float | None:
@@ -933,21 +908,17 @@ def model_limits(user, model, *, usage: bool = True, now: datetime | None = None
         window_used, weekly_used = _once(("model_usage", user_id, model["id"], window_since, week_since),
                                          lambda: store.model_usage(user_id, model["id"], window_since, week_since))
 
-    common = {"tier": tier, "dynamic": dynamic, "dynamic_on": True, "bonus": ("none", 1.0, 0.0),
-              "grants": grants, "capacity": capacity}
+    common = {"tier": tier, "dynamic": dynamic, "dynamic_on": True, "grants": grants, "capacity": capacity}
     window_policy = {"enabled": enabled and policy["window_tokens"] is not None,
                      "tokens": policy["window_tokens"] or 0, "auto_tiers": policy["auto_tiers"]}
     weekly_policy = {"enabled": enabled and policy["weekly_tokens"] is not None,
                      "tokens": policy["weekly_tokens"] or 0, "auto_tiers": policy["auto_tiers"]}
-    renounced = _renounced(user_id, db.timestamp(now))
     window = _window("window", window_policy, override.window_tokens, **common, started=window_start,
                      limited_override=False if not tokens_enabled else None,
-                     used=round(window_used, 2), length=WINDOW,
-                     renounced=renounced.get((None, model["id"], "window"), (0.0, None)))
+                     used=round(window_used, 2), length=WINDOW)
     weekly = _window("weekly", weekly_policy, override.weekly_tokens, **common, started=week_start,
                      limited_override=False if not tokens_enabled else None,
-                     used=round(weekly_used, 2), length=WEEK,
-                     renounced=renounced.get((None, model["id"], "weekly"), (0.0, None)))
+                     used=round(weekly_used, 2), length=WEEK)
     rate = _rate(enabled, policy["rate_rules"], override.rate_rules, dynamic=dynamic, dynamic_on=True,
                  grants=grants, capacity=capacity) if rate_enabled else RateLimit(
                      False, reasons=(_reason("not_limited"),))
@@ -1317,7 +1288,7 @@ def usable_fallbacks(user, pool: str, fallbacks, *, think=None, effort: str | No
 # ----- limits of one account, for forms ------------------------------------------------------
 
 def base_limits(user_id: str, pool: str) -> dict:
-    """The account's own limits before dynamic adjustment, bonus and grants (request forms compare to these)."""
+    """The account's own limits before dynamic adjustment and grants (request forms compare to these)."""
     policy = store.get_policy(pool)
     override = store.get_override(user_id, pool) or store.Override(pool)
     prefs = store.user_settings(user_id)
@@ -1359,7 +1330,7 @@ def _base(policy: dict, override, tier, prefs) -> dict:
 
 def model_base(user_id: str, model) -> dict:
     """The account's own limits for one model before dynamic adjustment, capacity and grants, in the shape of
-    :func:`base_limits` (model-specific requests and pledges compare to these)."""
+    :func:`base_limits` (model-specific quota requests compare to these)."""
     policy = store.get_model_policy(model)
     override = store.get_model_override(user_id, model["id"]) or store.ModelOverride(model["id"])
     enabled = policy["enabled"]

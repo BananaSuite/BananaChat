@@ -103,6 +103,7 @@ def parser():
     update.add_argument("--allow-divergent", action="store_true", help="Explicitly permit a reviewed switch to unrelated or rewritten source history")
     update.add_argument("--retry-failed", action="store_true")
     update.add_argument("--allow-unpinned", action="store_true", help=ALLOW_UNPINNED)
+    update.add_argument("--release", metavar="vX.Y.Z", help="Deploy this release instead of what the source follows, once (an older installation runs v1.8.0 this way before it can take the latest release)")
     backup = commands.add_parser("backup", aliases=["migrate"], help="Create a private portable package with code, data, configuration, and repository credentials")
     backup.add_argument("--output", type=Path)
     backup.add_argument("--exclude-model-weights", action="store_true", help="BananaChat: keep download recipes instead of model caches")
@@ -388,8 +389,10 @@ def main(argv=None):
                                          ollama_binary=args.ollama_binary, source_options=source_values(args),
                                          reuse_data=args.reuse_data, **extra)
         elif args.command == "update":
+            if args.automatic and args.release:
+                raise SystemExit("--release is an operator's choice; automatic updates follow the source.")
             result = manager.update(automatic=args.automatic, allow_divergent=args.allow_divergent, retry_failed=args.retry_failed,
-                                    allow_unpinned=args.allow_unpinned)
+                                    allow_unpinned=args.allow_unpinned, release=args.release)
         elif args.command in {"backup", "migrate"}:
             result = {"package": str(manager.backup(args.output, exclude_model_weights=args.exclude_model_weights)), "contains_secrets": True}
         elif args.command == "backups":

@@ -39,21 +39,6 @@ def test_ignored_slow_only_override_creates_no_row_and_does_not_change_existing(
         assert limits.set_override(user["id"], "api", None, window_tokens=None, weekly_tokens=None) is None
 
 
-def test_deprecated_settings_are_zero_and_weekly_music_remains_writable(app):
-    from bananachat import db
-    from bananachat.db import settings
-
-    with app.app_context():
-        settings.update(**{name: 123 for name in settings.DEPRECATED_SLOW_COLUMNS},
-                        music_bonus_fixed_tokens=70_000, music_bonus_fixed_weekly_tokens=90_000,
-                        chat_local_token_consumption=1)
-        row = settings.get()
-        assert all(row[name] == 0 for name in settings.DEPRECATED_SLOW_COLUMNS)
-        assert all(db.scalar(f"SELECT {name} FROM site_settings") == 0 for name in settings.DEPRECATED_SLOW_COLUMNS)
-        assert (row["music_bonus_fixed_tokens"], row["music_bonus_fixed_weekly_tokens"]) == (70_000, 90_000)
-        assert row["chat_local_token_consumption"] == 1
-
-
 def test_usage_counts_regular_and_historical_slow_ledger_and_image_reservations(app, make_user):
     from bananachat import db
     from bananachat.db import limits

@@ -1,6 +1,5 @@
 {
  "en": {
-  "chat.effort_extra": "Extra",
   "chat.untitled": "New chat",
   "chat.sidebar_label": "Chats",
   "chat.new_chat": "New chat",
@@ -55,6 +54,9 @@
   "chat.show_earlier": "Show earlier messages",
   "chat.conversation": "Conversation",
   "chat.empty_title": "New chat",
+  "chat.no_models": "No model is available yet. Your administrator adds them.",
+  "chat.no_models_admin": "No model is available yet: download one, or connect an API provider, first.",
+  "chat.no_models_admin_link": "Open Admin → Models",
   "chat.empty_title_no_history": "New no-history chat",
   "chat.scroll_bottom": "Jump to latest",
   "chat.drop_files": "Drop files to attach them",
@@ -232,7 +234,6 @@
   "chat.options": "Options"
  },
  "it": {
-  "chat.effort_extra": "Extra",
   "chat.untitled": "Nuova chat",
   "chat.sidebar_label": "Chat",
   "chat.new_chat": "Nuova chat",
@@ -287,6 +288,9 @@
   "chat.show_earlier": "Mostra i messaggi precedenti",
   "chat.conversation": "Conversazione",
   "chat.empty_title": "Nuova chat",
+  "chat.no_models": "Non c'è ancora nessun modello disponibile. Li aggiunge l'amministratore.",
+  "chat.no_models_admin": "Non c'è ancora nessun modello disponibile: prima scaricane uno o collega un fornitore API.",
+  "chat.no_models_admin_link": "Apri Amministrazione → Modelli",
   "chat.empty_title_no_history": "Nuova chat senza cronologia",
   "chat.scroll_bottom": "Vai in fondo",
   "chat.drop_files": "Rilascia i file per allegarli",
@@ -464,7 +468,6 @@
   "chat.options": "Opzioni"
  },
  "de": {
-  "chat.effort_extra": "Extra",
   "chat.untitled": "Neuer Chat",
   "chat.sidebar_label": "Chats",
   "chat.new_chat": "Neuer Chat",
@@ -519,6 +522,9 @@
   "chat.show_earlier": "Frühere Nachrichten anzeigen",
   "chat.conversation": "Unterhaltung",
   "chat.empty_title": "Neuer Chat",
+  "chat.no_models": "Noch ist kein Modell verfügbar. Die Administration fügt sie hinzu.",
+  "chat.no_models_admin": "Noch ist kein Modell verfügbar: Lade zuerst eines herunter oder verbinde einen API-Anbieter.",
+  "chat.no_models_admin_link": "Verwaltung → Modelle öffnen",
   "chat.empty_title_no_history": "Neuer Chat ohne Verlauf",
   "chat.scroll_bottom": "Zum Ende",
   "chat.drop_files": "Dateien hier ablegen, um sie anzuhängen",

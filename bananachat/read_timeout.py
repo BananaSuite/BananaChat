@@ -1,7 +1,7 @@
 """Deadlines for the request bodies Gunicorn reads (``BC_BODY_STALL_TIMEOUT``, ``BC_BODY_MIN_KBPS``).
 
 A gthread worker reads a request body from a blocking socket, in the application's thread, with no deadline: a
-client that sends a few bytes every few seconds holds that thread for as long as it likes (AUDIT.md LC1-1). The
+client that sends a few bytes every few seconds holds that thread for as long as it likes. The
 reverse proxy's ``read_body`` bounds this to minutes, per connection, which many slow connections still add up.
 
 :func:`guard` wraps the body stream (``wsgi.input``) of each request. A read that gets nothing for *stall* seconds

@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-Six database migrations (schema version 35): `v30_hosting_signin`
+This release upgrades installations running 1.8.0 or later (or 1.7.6, which has
+the same schema); update an older one to 1.8.0 first (see
+[UPGRADING](UPGRADING.md)). `sudo bananachat update --release vX.Y.Z` deploys one
+named release instead of the newest, never an older one than runs now: an older
+installation runs 1.8.0 this way.
+
+A new installation's empty chat says where models come from while there is
+none: an administrator gets a link to **Admin → Models**.
+
+Seven database migrations (schema version 36): `v30_hosting_signin`
 adds the `hosting_links` table and `site_settings.signin_mode`; nothing changes
 until an administrator chooses another sign-in mode. `v31_easter_eggs` adds
 `site_settings.easter_egg_configs` and the `easter_egg_finds` table; the
@@ -17,7 +26,25 @@ confirmation columns of `auth_sessions`, and
 switch is gone and an announcement shows whenever it has a text.
 `v35_keep_signed_in` adds `auth_sessions.keep_signed_in` (1 for the sessions
 that exist, which were all kept) and `via_hosting`, and the
-`hosting_signout_state` table.
+`hosting_signout_state` table. `v36_cleanup` removes the tables, settings and
+columns of the features below.
+
+### Removed
+
+- **The music programme** (Admin → Music, the player and the token bonus for
+  listening). Its tracks are deleted from the database; the audio files stay in
+  the instance's `audio` folder until you delete it.
+- **The community board** for quota requests. Requests that were waiting for
+  votes now wait for an administrator, like every other request, and pledged
+  tokens go back to their owners.
+- **BM mode**, the simpler interface. Everyone gets the same screens.
+- **The mascot's animation** and the personal easter egg switches. The banana's
+  sunglasses and the keyboard easter eggs stay, switched on or off for the whole
+  site in Admin → Settings → Appearance.
+- Settings that did nothing since the credit-based limits became tokens (the
+  second "slow" allowance). Forms and scripts that still send them are not refused.
+- New installations start from one schema file instead of replaying every
+  migration since the first release.
 
 ### One interface for the suite
 
@@ -68,7 +95,7 @@ that exist, which were all kept) and `via_hosting`, and the
   is the one BananaWiki uses (BananaSuite `banana-eggs/v1`); a wrong list is
   refused with each problem shown next to it.
 - The *Banana shower* switch is now *Keyboard easter eggs* and turns every one
-  of them off, for the site or (in Appearance) for one person.
+  of them off.
 - Signed-in people's finds are kept, once per egg; the new **easter egg page**
   (linked from Appearance) shows which ones they found and when, the others as
   "?". The personal data export lists the finds.
@@ -155,7 +182,7 @@ that exist, which were all kept) and `via_hosting`, and the
   checking all of them: a refused value shows the page again as typed, with
   each problem, and saves nothing. Only sections that changed are written and
   audited. This covers **Limits → General** (chat tokens, each service,
-  automatic approval, community consent, model fallback), **Limits → Tiers**,
+  automatic approval, model fallback), **Limits → Tiers**,
   **Limits → Models → Reasoning effort**, an account's **Limits**, **Cloud
   sessions** (settings, Git repositories, models) and a model's page (its
   details, reasoning levels and, while deprecated, the replacement, date and
@@ -190,14 +217,8 @@ that exist, which were all kept) and `via_hosting`, and the
   bold and italic text, inline code, links and headings, instead of one per
   kind. Accounts keep the strongest level they had chosen.
 - Rarely changed options are under **Advanced**, closed by default: letter
-  spacing and the chat sidebar width, highlighting, colours, the background
-  image and the easter eggs.
-- **Admin → Settings → General → BM mode** is one choice, *Each person
-  decides*, *Administrators decide* or *On for everyone*, instead of
-  *Per account*/*On for everyone* plus a self-service checkbox that did nothing
-  while it was on for everyone. An account's page can still make an exception.
-- **Admin → Music** has no *Hide the programme* button any more: the *Visible
-  to everyone* setting does the same.
+  spacing and the chat sidebar width, highlighting, colours and the background
+  image.
 
 ### Dependencies
 

@@ -334,10 +334,9 @@ def _gdpr_payload(user_id: str) -> dict:
         return payload
 
     account_fields = ("id", "username", "role", "suspended", "suspended_until", "invite_code", "created_at",
-                      "last_login_at", "music_opted_in", "music_forced")
+                      "last_login_at")
     account = {field: user.get(field) for field in account_fields}
-    for flag in ("suspended", "music_opted_in", "music_forced"):
-        account[flag] = bool(account[flag])
+    account["suspended"] = bool(account["suspended"])
     payload["account"] = account
     payload["preferences"] = users.get_preferences(user_id)
     quota = db.one("SELECT daily_credits, daily_slow_credits, updated_at FROM user_quota WHERE user_id=?", (user_id,))

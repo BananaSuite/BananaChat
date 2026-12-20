@@ -75,8 +75,8 @@ def _cache_migrated_schema() -> None:
     templates: dict = {}
     lock = threading.Lock()
 
-    def apply_migrations(connection, application_id, migrations):
-        key = (application_id, tuple(map(id, migrations)))
+    def apply_migrations(connection, application_id, migrations, **options):
+        key = (application_id, tuple(map(id, migrations)), options.get("baseline"))
         empty = (connection.execute("PRAGMA user_version").fetchone()[0] == 0
                  and connection.execute("SELECT COUNT(*) FROM sqlite_master").fetchone()[0] == 0)
         with lock:
@@ -84,7 +84,7 @@ def _cache_migrated_schema() -> None:
             if template is not None:
                 template.backup(connection)
                 return
-        original(connection, application_id, migrations)
+        original(connection, application_id, migrations, **options)
         if empty:
             copy = sqlite3.connect(":memory:", check_same_thread=False)
             connection.backup(copy)

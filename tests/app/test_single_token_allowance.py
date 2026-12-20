@@ -150,27 +150,6 @@ def test_speed_rate_adjustment_is_preserved(app, make_user):
         assert limits.base_limits(user["id"], "api")["rate_rules"][0]["requests"] == 10
 
 
-@pytest.mark.parametrize("mode,window_bonus,weekly_bonus", [("fixed", 1500, 7000), ("multiplier", 1000, 4000)])
-def test_music_bonus_preserves_independent_five_hour_and_weekly_amounts(app, make_user, mode,
-                                                                      window_bonus, weekly_bonus):
-    from bananachat import db
-    from bananachat.db import credits, settings
-    from bananachat.services import limits
-
-    user = make_user("music")
-    with app.app_context():
-        _policy("api", window={"tokens": 1000}, weekly={"enabled": True, "tokens": 4000})
-        settings.update(music_enabled=1, music_bonus_mode=mode, music_credit_multiplier=2,
-                        music_bonus_fixed_tokens=1500, music_bonus_fixed_weekly_tokens=7000)
-        db.execute("UPDATE users SET music_opted_in=1 WHERE id=?", (user["id"],))
-        current = limits.effective(user, "api")
-        assert current.window.tokens == 1000 + window_bonus
-        assert current.weekly.tokens == 4000 + weekly_bonus
-        assert current.window.slow_tokens == current.weekly.slow_tokens == 0
-        assert credits.music_bonus(user["id"])[2] == 0
-        assert credits.music_weekly_fixed({"music_bonus_fixed_tokens": 1500}) == 10_500
-
-
 def test_tiers_dynamic_floors_and_grants_still_scale_one_budget(app, make_user, monkeypatch):
     from bananachat import db
     from bananachat.db import limits as store

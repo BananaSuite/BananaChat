@@ -53,20 +53,6 @@
         <label class="check"><input type="radio" name="signup_mode" value="disabled"{% if s.signup_mode == "disabled" %} checked{% endif %}><span>Closed<small>Only administrators create accounts.</small></span></label>
         {% if s.signup_mode != "open" %}<p class="hint mt-1 mb-0">Opening sign-up asks for a confirmation on the Sign-in tab.</p>{% endif %}
       </fieldset>
-      {%- set bm_policy = "everyone" if s.bm_mode_global else ("person" if s.bm_mode_self_service != 0 else "admin") %}
-      <fieldset class="admin-fieldset" id="bm-mode">
-        <legend>BM mode (easy mode)</legend>
-        <input type="hidden" name="bm_mode_present" value="1">
-        <p class="hint mt-0">Only the chat, the model choice and the essentials.</p>
-        <label class="check"><input type="radio" name="bm_mode_policy" value="person"{% if bm_policy == "person" %} checked{% endif %}><span>Each person decides<small>In Appearance and the account menu.</small></span></label>
-        <label class="check"><input type="radio" name="bm_mode_policy" value="admin"{% if bm_policy == "admin" %} checked{% endif %}><span>Administrators decide<small>On each account's page.</small></span></label>
-        <label class="check"><input type="radio" name="bm_mode_policy" value="everyone"{% if bm_policy == "everyone" %} checked{% endif %}><span>On for everyone</span></label>
-        <p class="hint mt-1 mb-0">Each account's page can override this.</p>
-        <div class="row mt-1">
-          <button type="submit" class="btn btn-sm" form="bm-all-on">Turn on for every account</button>
-          <button type="submit" class="btn btn-sm" form="bm-all-off">Turn off for every account</button>
-        </div>
-      </fieldset>
     </div>
   </section>
 
@@ -165,9 +151,7 @@
       <fieldset class="choice-group">
         <legend>Logo</legend>
         <input type="hidden" name="easter_eggs_present" value="1">
-        <label class="check"><input type="checkbox" name="easter_mascot_motion"{% if s.easter_mascot_motion != 0 %} checked{% endif %}><span>Animated logo<small>The banana moves and hops when clicked.</small></span></label>
         <label class="check"><input type="checkbox" name="easter_mascot_shades"{% if s.easter_mascot_shades != 0 %} checked{% endif %}><span>Sunglasses<small>Eleven clicks in a row on the banana put them on.</small></span></label>
-        <p class="hint mt-1">People can turn these off for themselves in Appearance.</p>
       </fieldset>
       {#- The shared BananaSuite egg editor (static/banana-eggs/banana-eggs-admin.js) keeps the hidden field up to
           date with the whole list as JSON; web/admin/settings.py checks it with bananachat.eggs. -#}
@@ -208,11 +192,6 @@
   </section>
 </form>
 
-{% for state in ["on", "off"] %}
-<form method="post" action="{{ url_for('admin.settings_bm_mode_all') }}" id="bm-all-{{ state }}" data-confirm="Turn BM mode {{ state }} for every account now? Unsaved changes on this page are lost." hidden>
-  {{ csrf() }}<input type="hidden" name="state" value="{{ state }}">
-</form>
-{% endfor %}
 {% for mode in ["dark", "light"] %}
 <form method="post" action="{{ url_for('admin.settings_palette_reset') }}" id="reset-{{ mode }}" data-confirm="Reset the {{ mode }} palette to the default colours? Unsaved changes on this page are lost." hidden>
   {{ csrf() }}<input type="hidden" name="mode" value="{{ mode }}">

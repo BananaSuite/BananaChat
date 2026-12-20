@@ -14,7 +14,7 @@ from flask import current_app, flash, render_template, request
 from markupsafe import Markup
 
 from bananachat import eggs
-from bananachat.db import easter_eggs, hosting_links, users
+from bananachat.db import easter_eggs, hosting_links
 from bananachat.db import settings as site_settings
 from bananachat.security import admin_required
 from bananachat.services import hosting_signin, two_step
@@ -23,10 +23,6 @@ from . import _reauth, bp
 from ._helpers import FormError, audit, back, choice, flag, me, text
 
 SIGNUP_MODES = ("invite", "open", "disabled")
-# Who decides BM mode, one choice for two columns: each person (bm_mode_self_service=1), administrators per
-# account (bm_mode_self_service=0), or nobody because it is on for everyone (bm_mode_global=1; the other column
-# keeps its value for when it is per account again).
-BM_MODE_POLICIES = ("person", "admin", "everyone")
 THEMES = ("dark", "light")
 COLOR_LABELS = {"bg": "Background", "sidebar": "Panels and sidebar", "secondary": "Raised surfaces",
                 "text": "Text", "primary": "Primary (buttons, links)", "accent": "Accent"}
@@ -157,15 +153,6 @@ def save():
         if request.form.get("easter_eggs_present") == "1":
             for egg in site_settings.EASTER_EGGS:
                 values[f"easter_{egg}"] = 1 if flag(f"easter_{egg}") else 0
-        if request.form.get("bm_mode_present") == "1":
-            if "bm_mode_policy" in request.form:
-                policy = choice("bm_mode_policy", BM_MODE_POLICIES, label="BM mode")
-                values["bm_mode_global"] = int(policy == "everyone")
-                if policy != "everyone":
-                    values["bm_mode_self_service"] = int(policy == "person")
-            else:  # a page cached from a release with two controls
-                values["bm_mode_global"] = 1 if request.form.get("bm_mode_global") == "1" else 0
-                values["bm_mode_self_service"] = 1 if flag("bm_mode_self_service") else 0
         if request.form.get("admin_two_step_present") == "1":
             values[two_step.REQUIRED_SETTING] = 1 if flag(two_step.REQUIRED_SETTING) else 0
             if values[two_step.REQUIRED_SETTING] and not two_step.enabled(me()["id"]):
@@ -236,17 +223,6 @@ def save():
     audit("settings_save", "site", changed)
     flash("Settings saved." if changed else "Nothing changed.", "success")
     return back("admin.settings")
-
-
-@bp.post("/settings/bm-mode/all", endpoint="settings_bm_mode_all")
-@admin_required
-def bm_mode_all():
-    """Turn BM mode on or off for every account at once (who may switch it keeps its own rule)."""
-    on = request.form.get("state") == "on"
-    count = users.set_bm_mode_all(on)
-    audit("settings_bm_mode_all", "site", {"on": on, "changed": count})
-    flash(f"BM mode is now {'on' if on else 'off'} for every account ({count} changed).", "success")
-    return back("admin.settings", _anchor="bm-mode")
 
 
 @bp.post("/settings/palette/reset", endpoint="settings_palette_reset")

@@ -341,6 +341,28 @@ class GitSource:
         raise RuntimeError("Revision " + revision[:12] + " is neither signed itself nor released under a tag signed "
                            "by a key in the allowed signers file.")
 
+    def resolve_release(self, current, release):
+        """Fetch the release *release* (``vX.Y.Z``), whatever the source tracks; return as :meth:`resolve` does.
+
+        For an operator's one-off choice (``update --release``): a release an
+        older installation must run before it can take the latest one, say.
+        With signatures required it must verify as any release does.
+        """
+        if release_version(release) is None:
+            raise ValueError("Name a release as vX.Y.Z, such as v1.8.0.")
+        self.initialize()
+        url = valid_url(self.source["url"], allow_local=Path(self.source["url"]).is_absolute())
+        if all(name != release for name, _commit in self.release_tags(url)):
+            raise RuntimeError("The update source has no release " + release + ". Nothing was deployed.")
+        self.git("fetch", "--no-tags", "--", url, "refs/tags/" + release)
+        sha = self._fetched("^{commit}")
+        self.verify_release(release, sha, self._fetched())
+        if current and sha != current and self._ancestor(sha, current):
+            raise RuntimeError("Release " + release + " is older than the installed revision, and its code cannot "
+                               "open data a newer release has upgraded. Nothing was deployed. To go back, restore "
+                               "the package saved before the update ('rollback').")
+        return sha, release, sha == current or self._ancestor(current, sha)
+
     def _verified_release(self, url):
         """Fetch the highest release that verifies; return ``(tag, commit)``.
 

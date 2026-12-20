@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "tests" / "fixtures" / "legacy_v4.sql"
+FIXTURE = ROOT / "tests" / "fixtures" / "bananachat_1.8.0.sql"
 
 
 def _free_port() -> int:

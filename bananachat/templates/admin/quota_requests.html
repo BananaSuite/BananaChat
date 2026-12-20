@@ -17,7 +17,7 @@
   </div>
   <details class="admin-help mt-2">
     <summary>{{ icon("chevron-down") }}<span>How approving works</span></summary>
-    <p class="muted small mb-0">Approving applies the change at once. You can decide a request while the community votes on it. Pledged tokens are then given back.</p>
+    <p class="muted small mb-0">Approving applies the change at once.</p>
   </details>
   {% if requests %}
   <div class="grid grid-2 mt-1">
@@ -32,12 +32,6 @@
         {% if item.current %}<span class="muted">({{ item.current }})</span>{% endif %}
         {% if req.duration_type != "permanent" %}<span class="badge">One day (legacy)</span>{% endif %}</p>
       <blockquote class="quote">{{ req.reason }}</blockquote>
-      {% if item.community %}
-      {% set c = item.community.consent %}
-      <p class="small mb-1"><span class="badge badge-info">Community</span>
-        {% if req.status == "pending" %}{% if item.community.open %}voting open until {{ when(req.community_until) }}{% else %}voting closed without consent, waiting for you{% endif %} · {% endif %}
-        {{ c.supporters }} supporting ({{ c.min_supporters }} needed), {{ c.objectors }} objecting ({{ c.percent }}% in favour, {{ c.approval_percent }}% needed){% if c.needed %} · {{ c.pledged | compact }} of {{ c.needed | tokens }} pledged{% endif %}{% if req.boost_ends_at %} · increase until {{ when(req.boost_ends_at) }}{% endif %}</p>
-      {% endif %}
       {% if req.status == "pending" %}
       <form method="post" action="{{ url_for('admin.quota_request_resolve', request_id=req.id) }}" class="stack-sm">
         {{ csrf() }}
@@ -49,7 +43,7 @@
         </div>
       </form>
       {% else %}
-      <p class="small">{{ status_badge(req.status) }} {% if req.resolution_source == "automatic" %}automatically{% elif req.resolution_source == "community" %}by the community{% elif req.status == "cancelled" %}by {{ req.username }}{% else %}by {{ req.resolved_by_name or "an administrator" }}{% endif %} {{ when(req.resolved_at) }}{% if req.admin_message %} · “{{ req.admin_message }}”{% endif %}{% if req.grant_id %} · <a href="{{ url_for('admin.limit_grants') }}#grant-{{ req.grant_id }}">grant #{{ req.grant_id }}</a>{% endif %}</p>
+      <p class="small">{{ status_badge(req.status) }} {% if req.resolution_source == "automatic" %}automatically{% elif req.status == "cancelled" %}by {{ req.username }}{% else %}by {{ req.resolved_by_name or "an administrator" }}{% endif %} {{ when(req.resolved_at) }}{% if req.admin_message %} · “{{ req.admin_message }}”{% endif %}{% if req.grant_id %} · <a href="{{ url_for('admin.limit_grants') }}#grant-{{ req.grant_id }}">grant #{{ req.grant_id }}</a>{% endif %}</p>
       {% endif %}
     </article>
     {% endfor %}

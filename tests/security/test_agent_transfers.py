@@ -1,5 +1,5 @@
 """Runner archive slots: one person holds one at a time, a task start included, through long waits
-(AUDIT.md T2-1, U2-3)."""
+(T2-1, U2-3)."""
 from __future__ import annotations
 
 import io

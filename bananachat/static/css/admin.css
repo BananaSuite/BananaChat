@@ -410,16 +410,6 @@ fieldset .check + .check { margin-top: .5rem; }
 .preset-option { display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
 .preset-option p { margin: 0; }
 .usage-line { display: flex; flex-direction: column; gap: .2rem; }
-/* Music tracks: aligned with the section, controls in one row under the name on phones. */
-.track-list { list-style: none; padding: 0; margin: 0; }
-@media (max-width: 640px) {
-  .track-item { flex-wrap: wrap; }
-  /* The number and the name share a line, so the buttons below line up with the name. */
-  .track-item > .grow { flex: 1 1 0; min-width: 0; }
-  .track-item > .row-end { flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-start; padding-inline-start: 2.1rem; }
-  /* Stacked search row: the filter is as wide as the field above it. */
-  .music-search > select { flex: 1 1 100%; width: 100%; }
-}
 .usage-line progress { width: 100%; max-width: 22rem; }
 @media (max-width: 640px) {
   /* Every new model's actions sit under its details, whether it has one action or two. */

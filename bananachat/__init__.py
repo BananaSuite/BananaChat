@@ -5,7 +5,7 @@ tools (the compute proxy, the lifecycle manager) can share constants with it.
 """
 
 PRODUCT_NAME = "BananaChat"
-__version__ = "1.8.0"
+__version__ = "1.9.3.dev0"
 
 
 def create_app(*args, **kwargs):

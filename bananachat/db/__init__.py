@@ -26,7 +26,7 @@ import sqlite_runtime
 from sqlite_migrations import apply_migrations
 from sqlite_runtime import DatabaseUnavailable, is_unavailable  # noqa: F401  (re-exported)
 
-from .migrations import APPLICATION_ID, MIGRATIONS, SCHEMA_VERSION  # noqa: F401
+from .migrations import APPLICATION_ID, BASELINE, MIGRATIONS, SCHEMA_VERSION, bootstrap  # noqa: F401
 
 __all__ = [
     "Row", "configure", "path", "conn", "close_thread_connection", "transaction", "execute", "executemany",
@@ -180,7 +180,7 @@ def init_db(database_path=None) -> None:
     def _initialize():
         connection = _open(target)
         try:
-            apply_migrations(connection, APPLICATION_ID, MIGRATIONS)
+            apply_migrations(connection, APPLICATION_ID, MIGRATIONS, baseline=BASELINE, bootstrap=bootstrap)
         finally:
             connection.close()
 

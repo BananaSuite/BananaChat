@@ -120,7 +120,7 @@ def test_background_upload_limit_applies_before_the_body_is_read(make_app):
     body = {"file": (io.BytesIO(b"x" * (5 * 1024 * 1024)), "big.png")}
     response = signed_in.client.post("/api/preferences/background", data=body, content_type="multipart/form-data")
     # Within the configured limit for a signed-in account: refused by the CSRF check instead (no token sent).
-    # An anonymous caller never gets the larger limit (AUDIT.md F-1).
+    # An anonymous caller never gets the larger limit.
     assert response.status_code == 400
 
 

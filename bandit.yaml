@@ -5,6 +5,6 @@
 # against an allow-list in the same function (db/settings.COLUMNS,
 # external_providers.save, catalog.EDITABLE_FIELDS ...) or written in the code;
 # values always go through "?" parameters (docs/architecture.md, "Storage").
-# Triaged in the security audit (AUDIT.md, "Static analysis"). Other checks
+# Triaged in the security audit. Other checks
 # that are intentional are marked inline with "# nosec <id> - <reason>".
 skips: [B608]

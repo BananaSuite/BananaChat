@@ -14,8 +14,7 @@ An egg::
 
 ``clean(raw, strict=True)`` is for saving an admin's list: anything wrong raises :class:`EggError` with one
 ``(egg index, field, code)`` per problem. ``clean(raw)`` is for reading what is stored: invalid eggs are
-dropped and numbers clamped, so a bad row never breaks a page. ``from_legacy`` turns the 1.4 BananaWiki egg
-settings (key codes) into this format.
+dropped and numbers clamped, so a bad row never breaks a page.
 """
 
 from __future__ import annotations
@@ -50,8 +49,6 @@ EMOJIS = ["🍌", "🍎", "🍕", "🧀", "🍩", "🍪", "🎉", "🎈", "⭐",
 _ID = re.compile(r"[a-z0-9-]{1,32}\Z")
 _BADGE = re.compile(r"[A-Za-z0-9_.:-]{1,64}\Z")
 _NAMED_KEY = re.compile(r"[A-Z][A-Za-z0-9]{1,15}\Z")  # ArrowUp, Enter, Escape, F5, ...
-_LEGACY_CODES = {8: "Backspace", 9: "Tab", 13: "Enter", 27: "Escape", 32: " ",
-                 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown"}
 
 
 class EggError(ValueError):
@@ -221,65 +218,6 @@ def clean(raw: Any, *, strict: bool = False) -> dict[str, Any]:
 def dumps(config: dict[str, Any]) -> str:
     """Compact JSON for storage; ``clean`` first."""
     return json.dumps(config, ensure_ascii=False, separators=(",", ":"))
-
-
-def _legacy_key(code: Any) -> str | None:
-    try:
-        code = int(str(code).strip())
-    except ValueError:
-        return None
-    if 65 <= code <= 90:
-        return chr(code).lower()
-    if 48 <= code <= 57:
-        return chr(code)
-    if 96 <= code <= 105:
-        return chr(code - 48)
-    return _LEGACY_CODES.get(code)
-
-
-def _legacy_number(item: dict, name: str, default: float) -> float:
-    try:
-        return float(item.get(name)) if item.get(name) not in (None, "") else default
-    except (TypeError, ValueError):
-        return default
-
-
-def from_legacy(value: Any = None, columns: dict[str, Any] | None = None) -> dict[str, Any] | None:
-    """The 1.4 BananaWiki eggs (a JSON list in ``easter_eggs`` or the old ``easter_egg_*`` columns), or None.
-
-    Each egg becomes ``legacy-1``, ``legacy-2``, ... and opens the easter egg page as it used to. An egg whose
-    key codes cannot all be translated is left out.
-    """
-    items: list = []
-    if isinstance(value, str) and value.strip().startswith("["):
-        try:
-            items = json.loads(value)
-        except ValueError:
-            items = []
-    elif isinstance(value, list):
-        items = value
-    if not items and columns and any(columns.get(k) not in (None, "") for k in
-                                     ("easter_egg_keys", "easter_egg_emoji", "easter_egg_count")):
-        items = [{"keys": columns.get("easter_egg_keys"), "emoji": columns.get("easter_egg_emoji"),
-                  "count": columns.get("easter_egg_count"), "speed_min": columns.get("easter_egg_speed_min"),
-                  "speed_max": columns.get("easter_egg_speed_max"), "delay": columns.get("easter_egg_delay"),
-                  "unlock_delay": columns.get("easter_egg_unlock_delay")}]
-    eggs = []
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict):
-            continue
-        codes = str(item.get("keys") or "38,38,40,40,37,39,37,39,66,65").split(",")
-        keys = [_legacy_key(code) for code in codes if code.strip()]
-        if not keys or None in keys:
-            continue
-
-        eggs.append({"id": f"legacy-{len(eggs) + 1}", "enabled": True, "keys": keys,
-                     "sprite": {"type": "emoji", "value": str(item.get("emoji") or BANANA)},
-                     "count": _legacy_number(item, "count", 30), "speed_min": _legacy_number(item, "speed_min", 1.5),
-                     "speed_max": _legacy_number(item, "speed_max", 3.5), "delay": _legacy_number(item, "delay", 80),
-                     "unlock": {"action": "page", "delay": _legacy_number(item, "unlock_delay", 2500)},
-                     "record": True, "badge": None, "message": ""})
-    return clean({"version": VERSION, "eggs": eggs}) if eggs else None
 
 
 def client_config(config: dict[str, Any], *, found_url: str | None, page_url: str | None, signed_in: bool,

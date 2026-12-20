@@ -11,10 +11,10 @@ from bananachat.db import credits
 from bananachat.db import limits as limits_db
 from bananachat.db import settings as site_settings
 from bananachat.security import admin_required
-from bananachat.services import community, limits
+from bananachat.services import limits
 
 from . import bp
-from ._helpers import FormError, audit, back, flag, integer, me, text, tokens
+from ._helpers import FormError, audit, back, flag, me, text, tokens
 from ._quota_ui import (
     POOL_LABELS, policy_summary, quota_tabs_context, rules_en, rules_from_form, tokens_en, typed, typed_rules,
 )
@@ -37,8 +37,8 @@ def quotas():
 
 def _quotas_page(refused: dict | None = None):
     """The services page; *refused* holds a refused form so it shows again with what was typed: ``{"pool":
-    ..., "policy": ...}`` or ``{"options": ...}`` from one section's old form, or ``{"policies": {pool:
-    policy}, "settings": {...}, "community": {...}}`` from the page's Save."""
+    ..., "policy": ...}`` or ``{"options": ...}`` from one section's form, or ``{"policies": {pool:
+    policy}, "settings": {...}}`` from the page's Save."""
     refused = refused or {}
     settings = site_settings.get()
     policies = limits_db.all_policies()
@@ -54,9 +54,7 @@ def _quotas_page(refused: dict | None = None):
         summaries={pool: policy_summary(policy) for pool, policy in policies.items()},
         custom_count=limits_db.count_custom(), grant_count=limits_db.count_active_grants(),
         demand=limits.current_demand(), people=people, slots=slots, peak_hours=limits.peak_hours(),
-        community=refused.get("community") or community.settings(settings), community_bounds=community.BOUNDS,
         kind_labels=KIND_LABELS,
-        community_open=community.count_open(),
         limits={"tokens": TOKENS_MAX, "request": REQUEST_MAX, "weekly_request": WEEKLY_REQUEST_MAX,
                 "requests": limits_db.REQUESTS_MAX, "burst": limits_db.BURST_MAX},
         **quota_tabs_context())
@@ -113,27 +111,6 @@ def _typed_options() -> dict:
                                               "quota_auto_approve_max_weekly_tokens")}}
 
 
-COMMUNITY_LABELS = {"min_supporters": "Supporters needed", "approval_percent": "Share in favour",
-                    "coverage_percent": "Tokens covered", "hours": "Voting hours", "boost_hours": "Increase lasts",
-                    "min_account_days": "Account age to vote", "max_pledge_percent": "Most a person can renounce"}
-
-
-def _community_values() -> dict:
-    """Community consent; raises FormError."""
-    values = {"community_quota_enabled": 1 if flag("community_quota_enabled") else 0,
-              "community_kinds": ",".join(kind for kind in community.KINDS if flag(f"community_kind_{kind}"))}
-    for name, (low, high) in community.BOUNDS.items():
-        values[f"community_{name}"] = integer(f"community_{name}", minimum=low, maximum=high,
-                                              label=COMMUNITY_LABELS[name])
-    return values
-
-
-def _typed_community() -> dict:
-    return {"enabled": flag("community_quota_enabled"),
-            "kinds": tuple(kind for kind in community.KINDS if flag(f"community_kind_{kind}")),
-            **{name: typed(f"community_{name}") for name in community.BOUNDS}}
-
-
 def _fallback_values() -> dict:
     return {"quota_fallback_to_local": 1 if flag("quota_fallback_to_local") else 0,
             "quota_fallback_to_cloud": 1 if flag("quota_fallback_to_cloud") else 0}
@@ -154,12 +131,10 @@ def _same_policy(stored: dict, clean: dict) -> bool:
 @bp.post("/quotas/save", endpoint="quotas_save_all")
 @admin_required
 def save_all():
-    """The Limits page's one Save: chat tokens, every service policy, automatic approval, community consent
-    and model fallback."""
+    """The Limits page's one Save: chat tokens, every service policy, automatic approval and model fallback."""
     errors, policies, values = [], {}, {}
     sections = (("chat_token_consumption", "chat", _chat_consumption_values, None),
                 ("quotas_save", "site", _options_values, "Automatic approval"),
-                ("quotas_community", "site", _community_values, "Community consent"),
                 ("quotas_fallback", "site", _fallback_values, None))
     audited = []
     pools = [pool for pool in request.form.getlist("pools") if pool in limits_db.POOLS]
@@ -180,8 +155,7 @@ def save_all():
         for error in errors:
             flash(error, "error")
         refused = {"policies": {pool: _typed_policy(f"{pool}-") for pool in pools},
-                   "settings": {**_chat_consumption_values(), **_fallback_values(), **_typed_options()},
-                   "community": _typed_community()}
+                   "settings": {**_chat_consumption_values(), **_fallback_values(), **_typed_options()}}
         return _quotas_page(refused), 400
     actor = me()["id"]
     stored, current = limits_db.all_policies(), site_settings.get()
@@ -229,21 +203,6 @@ def save():
     audit("quotas_save", "site", values)
     flash("Options saved.", "success")
     return back("admin.quotas", _anchor="options")
-
-
-@bp.post("/quotas/community", endpoint="quotas_community")
-@admin_required
-def save_community():
-    """Community consent: on or off, which kinds of request, and how much consent approves one."""
-    try:
-        values = _community_values()
-    except FormError as error:
-        flash(str(error), "error")
-        return back("admin.quotas", _anchor="community")
-    site_settings.update(**values)
-    audit("quotas_community", "site", values)
-    flash("Community consent saved.", "success")
-    return back("admin.quotas", _anchor="community")
 
 
 @bp.post("/quotas/fallback", endpoint="quotas_fallback")
@@ -331,7 +290,14 @@ def current_summary(row, base: dict | None = None) -> str:
     kind = credits.request_kind(row)
     if kind in ("temporary", "effort"):
         return ""
-    base = base or community.base_for(row["user_id"], row)
+    if base is None:
+        if row["model_id"] is not None:
+            model = db.one("SELECT * FROM ai_models WHERE id=?", (row["model_id"],))
+            if model is None:
+                return ""
+            base = limits.model_base(row["user_id"], model)
+        else:
+            base = limits.base_limits(row["user_id"], row["pool"] or "api")
     if kind == "weekly":
         return f"now {tokens_en(base['weekly_tokens'])} per week" + ("" if base["weekly_enabled"] else " (not limited)")
     if kind == "rate":
@@ -384,7 +350,6 @@ def requests_page():
     if status not in REQUEST_STATUSES:
         status = "pending"
     rows = credits.list_requests(None if status == "all" else status, limit=200)
-    options = community.settings()
     pending = [row for row in rows if row["status"] == "pending" and credits.request_kind(row) != "effort"
                and row["model_id"] is None]
     bases = limits.base_limits_many((row["user_id"], row["pool"] or "api") for row in pending)
@@ -396,12 +361,8 @@ def requests_page():
             current = efforts.get(row["id"], "") if credits.request_kind(row) == "effort" else \
                 current_summary(row, bases.get((row["user_id"], row["pool"] or "api")) if row["model_id"] is None
                                 else None)
-        consent = None
-        if row["community"]:
-            result = community.consent(row, options)
-            consent = {"consent": result, "open": community.voting_open(row, options)}
         items.append({"row": row, "kind": credits.request_kind(row), "summary": request_summary(row),
-                      "current": current, "community": consent})
+                      "current": current})
     return render_template("admin/quota_requests.html", tab="requests", requests=items, status=status,
                            **quota_tabs_context())
 

@@ -10,22 +10,16 @@
   <nav class="nav" id="main-nav" aria-label="{{ t('nav.main') }}">
     <a href="{{ url_for('chat.index') }}"{% if path.startswith('/chat') %} aria-current="page"{% endif %}>{{ t("nav.chat") }}</a>
     {% if has_endpoint("personalities.index") %}
-    <a class="bm-hide" href="{{ url_for('personalities.index') }}"{% if path.startswith('/personalities') %} aria-current="page"{% endif %}>{{ t("nav.personalities") }}</a>
+    <a href="{{ url_for('personalities.index') }}"{% if path.startswith('/personalities') %} aria-current="page"{% endif %}>{{ t("nav.personalities") }}</a>
     {% endif %}
     {% if images_enabled and has_endpoint("images.index") %}
-    <a class="bm-hide" href="{{ url_for('images.index') }}"{% if path.startswith('/images') %} aria-current="page"{% endif %}>{{ t("nav.images") }}</a>
+    <a href="{{ url_for('images.index') }}"{% if path.startswith('/images') %} aria-current="page"{% endif %}>{{ t("nav.images") }}</a>
     {% endif %}
     {% if agents_nav_visible is defined and agents_nav_visible %}
-    <a class="bm-hide" href="{{ url_for('agents.index') }}"{% if path.startswith('/agents') %} aria-current="page"{% endif %}>{{ t("agents.nav") }}</a>
+    <a href="{{ url_for('agents.index') }}"{% if path.startswith('/agents') %} aria-current="page"{% endif %}>{{ t("agents.nav") }}</a>
     {% endif %}
     {% if has_endpoint("developer.index") %}
-    <a class="bm-hide" href="{{ url_for('developer.index') }}"{% if path.startswith('/developer') %} aria-current="page"{% endif %}>{{ t("nav.developer") }}</a>
-    {% endif %}
-    {% if music_nav_visible is defined and music_nav_visible %}
-    <a class="bm-hide" href="{{ url_for('music.free_quota') }}"{% if path.startswith('/free-quota') %} aria-current="page"{% endif %}>{{ t("nav.free_quota") }}</a>
-    {% endif %}
-    {% if community_nav_visible is defined and community_nav_visible %}
-    <a class="bm-hide" href="{{ url_for('community.index') }}"{% if path.startswith('/community') %} aria-current="page"{% endif %}>{{ t("nav.community") }}</a>
+    <a href="{{ url_for('developer.index') }}"{% if path.startswith('/developer') %} aria-current="page"{% endif %}>{{ t("nav.developer") }}</a>
     {% endif %}
     {% if is_admin %}
     <a href="{{ url_for('admin.dashboard') }}"{% if path.startswith('/admin') %} aria-current="page"{% endif %}>{{ t("nav.admin") }}</a>
@@ -36,20 +30,13 @@
     {% block topbar_extra %}{% endblock %}
     {% if current_user %}
     {% if has_endpoint("customization.save_preferences") %}<button type="button" class="icon-btn" data-theme-toggle data-theme-next="{{ 'dark' if theme == 'light' else 'light' }}" data-url="{{ url_for('customization.save_preferences') }}" aria-label="{{ t('nav.toggle_theme') }}" title="{{ t('nav.toggle_theme') }}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>{% endif %}
-    {#- The account menu: who is signed in (a link to the account page), Appearance, BM mode and Sign out. -#}
+    {#- The account menu: who is signed in (a link to the account page), Appearance and Sign out. -#}
     <details class="menu topbar-account" data-menu>
       <summary aria-label="{{ t('nav.account_menu') }}" title="{{ t('nav.account_menu') }}"><span class="avatar" aria-hidden="true">{{ current_user.username[:1] }}</span><span class="topbar-username" aria-hidden="true">{{ current_user.username }}</span></summary>
       <div class="menu-panel">
         <a class="menu-identity" href="{{ url_for('account.index') }}"{% if path.startswith('/account') %} aria-current="page"{% endif %}><span class="avatar" aria-hidden="true">{{ current_user.username[:1] }}</span><span><strong>{{ current_user.username }}</strong><small>{{ t("nav.account") }}</small></span></a>
-        {% if has_endpoint("customization.index") or (bm_mode_switchable and has_endpoint("customization.toggle_bm_mode")) %}<hr>{% endif %}
+        {% if has_endpoint("customization.index") %}<hr>{% endif %}
         {% if has_endpoint("customization.index") %}<a href="{{ url_for('customization.index') }}"{% if path.startswith('/customize') %} aria-current="page"{% endif %}>{{ t("nav.customize") }}</a>{% endif %}
-        {% if bm_mode_switchable and has_endpoint("customization.toggle_bm_mode") %}
-        <form method="post" action="{{ url_for('customization.toggle_bm_mode') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="next" value="{{ path }}">
-          <button type="submit" aria-pressed="{{ 'true' if bm_mode else 'false' }}">{{ t("nav.bm_mode") }}{% if bm_mode %}<span class="menu-check">{{ icon("check") }}</span>{% endif %}</button>
-        </form>
-        {% endif %}
         <hr>
         <form method="post" action="{{ url_for('auth.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

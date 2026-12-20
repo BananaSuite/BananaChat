@@ -13,7 +13,7 @@ BananaChat is a self-hosted chat application for [Ollama](https://ollama.com/). 
 - **Administration**: users and invitations, model catalogue and downloads, access policies, quotas, metrics, audit log, maintenance mode and theming.
 - **Scaling out**: separate web and GPU servers, volunteer worker PCs, and image generation with [ComfyUI](docs/comfyui.md). If a worker's owner allows it, administrators can maintain the worker from the browser (terminal and VNC) or with native SSH, VNC and RDP clients over a virtual network, without opening any ports, and manage its models remotely. See [workers](docs/workers.md).
 - **Operations**: a single command installs, updates, backs up and restores a server. Updates roll back automatically if the new version fails to start, and backups can be encrypted and stored in a private Git repository. The generated HTTPS proxy configuration also works behind Cloudflare.
-- English, Italian and German interface, light and dark themes, accessibility options, and BM mode, an easy mode with a simpler interface.
+- English, Italian and German interface, light and dark themes, and accessibility options.
 
 ## Try it locally
 

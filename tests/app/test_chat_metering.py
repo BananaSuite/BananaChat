@@ -393,28 +393,3 @@ def test_admin_chat_consumption_controls_persist_independently_and_are_audited(a
     with app.app_context():
         audits = db.query("SELECT actor_name FROM audit_log WHERE action='admin.chat_token_consumption'")
         assert [row["actor_name"] for row in audits] == ["admin", "admin"]
-
-
-def test_v15_upgrade_preserves_preexisting_usage_as_metered(tmp_path):
-    from bananachat.db.migrations import APPLICATION_ID, MIGRATIONS
-    from sqlite_migrations import apply_migrations
-
-    with closing(sqlite3.connect(tmp_path / "v14.db")) as connection:
-        apply_migrations(connection, APPLICATION_ID, MIGRATIONS[:14])
-        connection.execute("INSERT INTO users (id, username, password) VALUES ('old-user', 'old-user', 'test hash')")
-        connection.execute("UPDATE site_settings SET site_name='Existing installation' WHERE id=1")
-        for request_type, tokens, credits in [("chat", 100, 0.1), ("chat_incognito", 80, 0.24), ("api", 30, 0.03)]:
-            connection.execute("INSERT INTO credit_ledger (user_id, request_type, tokens_in, tokens_out, "
-                               "credits_used) VALUES ('old-user', ?, ?, 5, ?)", (request_type, tokens, credits))
-        connection.commit()
-        before = connection.execute("SELECT id, request_type, tokens_in, tokens_out, credits_used FROM credit_ledger "
-                                    "ORDER BY id").fetchall()
-        apply_migrations(connection, APPLICATION_ID, MIGRATIONS)
-        after = connection.execute("SELECT id, request_type, tokens_in, tokens_out, credits_used FROM credit_ledger "
-                                   "ORDER BY id").fetchall()
-        assert after == before
-        assert connection.execute("SELECT consumes_limits FROM credit_ledger ORDER BY id").fetchall() == [(1,)] * 3
-        assert connection.execute("SELECT site_name, chat_local_token_consumption, chat_cloud_token_consumption "
-                                  "FROM site_settings WHERE id=1").fetchone() == ("Existing installation", 0, 1)
-        apply_migrations(connection, APPLICATION_ID, MIGRATIONS)
-        assert connection.execute("SELECT COUNT(*) FROM credit_ledger").fetchone() == (3,)

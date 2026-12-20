@@ -17,27 +17,6 @@ def _signed_in(app, username, password=None):
     return browser
 
 
-def test_account_page_shows_budgets_including_the_music_bonus(app, make_user):
-    from bananachat.db import credits, limits, settings
-
-    user = make_user("anna")
-    with app.app_context():
-        settings.update(music_enabled=1, music_bonus_mode="multiplier", music_credit_multiplier=3)
-        chat = limits.get_policy("chat")
-        chat["window"].update(enabled=True, tokens=40_000, slow_tokens=0)
-        limits.set_policy("chat", chat, None)
-        from bananachat import db
-        db.execute("UPDATE users SET music_opted_in=1 WHERE id=?", (user["id"],))
-        credits.set_quota(user["id"], 30_000, 15_000, None)
-        credits.charge(user["id"], 6000, 4000, request_type="api")
-    browser = _signed_in(app, "anna")
-    html = browser.get("/account").get_data(as_text=True)
-    assert 'value="10000.0" max="90000.0"' in html     # 30k tokens x3, 10k used
-    assert 'max="45000.0"' not in html                  # no second allowance
-    assert 'value="0" max="120000.0"' in html or 'value="0.0" max="120000.0"' in html  # chat pool 40k x3
-    assert "×3" in html
-
-
 def test_admin_account_page_is_unlimited(admin):
     response = admin.get("/account")
     assert response.status_code == 200
@@ -407,15 +386,13 @@ def test_catalog_covers_every_key_used_by_these_pages():
 
     root = Path(__file__).resolve().parents[2] / "bananachat"
     sources = [*root.glob("templates/account/*.html"), *root.glob("templates/customization/*.html"),
-               *root.glob("templates/personalities/*.html"), *root.glob("templates/music/*.html"),
-               root / "templates/partials/music_player.html",
-               *(root / "web" / f"{name}.py" for name in ("account", "customization", "personalities", "music"))]
+               *root.glob("templates/personalities/*.html"),
+               *(root / "web" / f"{name}.py" for name in ("account", "customization", "personalities"))]
     used = set()
     for source in sources:
-        used |= set(re.findall(r"""(?<![A-Za-z])_?t\(["']((?:account|customize|personalities|music|auth|common|nav|time)\.[a-z0-9_]+)["']""",
+        used |= set(re.findall(r"""(?<![A-Za-z])_?t\(["']((?:account|customize|personalities|auth|common|nav|time)\.[a-z0-9_]+)["']""",
                                source.read_text()))
-    scripts = [*root.glob("static/js/account.js"), root / "static/js/customization.js",
-               root / "static/js/music-player.js"]
+    scripts = [*root.glob("static/js/account.js"), root / "static/js/customization.js"]
     for script in scripts:
         used |= {f"js.{key}" for key in re.findall(r"""\bt\(["']([a-z0-9_]+)["']""", script.read_text())}
     table = catalogs()

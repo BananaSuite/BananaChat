@@ -1,4 +1,4 @@
-"""Kept workspaces taken by a full runner, races around them (AUDIT.md X2-1, X2-2, Y2-1, Y2-2, Z-1)."""
+"""Kept workspaces taken by a full runner, races around them (X2-1, X2-2, Y2-1, Y2-2, Z-1)."""
 
 import threading
 import time

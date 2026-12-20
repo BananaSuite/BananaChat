@@ -39,6 +39,9 @@
         <div class="chat-empty" id="chat-empty" hidden>
           <div class="chat-welcome" id="chat-welcome">
             <h2>{{ t("chat.empty_title_no_history") if session.is_incognito else t("chat.empty_title") }}</h2>
+            {% if not data.models %}
+            <p class="hint" id="no-models">{% if is_admin %}{{ t("chat.no_models_admin") }} <a href="{{ url_for('admin.models') }}">{{ t("chat.no_models_admin_link") }}</a>{% else %}{{ t("chat.no_models") }}{% endif %}</p>
+            {% endif %}
           </div>
           <div class="persona-intro" id="persona-intro" hidden></div>
           <div class="suggestions" id="persona-starters" hidden></div>

@@ -301,10 +301,6 @@ class Config:
         return self.instance_dir / "customization" / "backgrounds"
 
     @property
-    def audio_dir(self) -> Path:
-        return self.instance_dir / "audio"
-
-    @property
     def error_log(self) -> Path:
         return self.instance_dir / "errors.log"
 

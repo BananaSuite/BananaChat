@@ -62,18 +62,6 @@ function apply() {
   }
   if (prefs.contrast) body.classList.add(`contrast-${prefs.contrast}`);
   body.classList.toggle("reduce-motion", Boolean(prefs.reduce_motion));
-  body.classList.toggle("bm-mode", Boolean(data.bm_mode_global) || prefs.bm_mode === true);
-  const mascot = document.querySelector("[data-mascot]");
-  if (mascot) {
-    // The easter eggs: on when the site offers them and this person wants them (mascot.js reads these at each use).
-    const site = data.easter_site || {};
-    // The eggs typed on the keyboard (banana-eggs.js) follow the switch from the next page on.
-    const flags = { mascotMotion: "mascot_motion", mascotShades: "mascot_shades" };
-    for (const [attribute, egg] of Object.entries(flags)) {
-      mascot.dataset[attribute] = site[egg] !== false && prefs[`egg_${egg}`] !== false ? "1" : "0";
-    }
-    mascot.dispatchEvent(new CustomEvent("bananachat:eggs"));
-  }
   if (prefs.highlight) body.classList.add(`highlight-${prefs.highlight}`);
   if (backgroundUrl) root.style.setProperty("--background-image", `url("${backgroundUrl}")`);
   else root.style.removeProperty("--background-image");
@@ -211,10 +199,6 @@ function save() {
       reloadNeeded ||= Boolean(result.reload);
       if (ticket !== revision) return;
       prefs = { ...prefs, ...result.preferences };
-      if (changes.bm_mode !== prefs.bm_mode) {  // refused (an administrator decides it): show the real state
-        apply();
-        syncForm();
-      }
       savedRevision = ticket;
       setStatus(t("customize_saved"), "is-saved");
     } catch (error) {

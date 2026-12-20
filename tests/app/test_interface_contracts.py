@@ -38,12 +38,6 @@ def test_translations_use_the_same_placeholders_in_every_language():
 
 # Texts with an administrator-set number: the value 1 takes the singular, larger values the plural.
 COUNTED_TEXTS = [
-    ("community.rules", {"min": 1, "approval": 60, "window": "1 h"}, "1 person supports it", "1 persona la sostiene"),
-    ("community.rules_tokens", {"coverage": 50, "boost": 1, "share": 40}, "last 1 hour ", "durano 1 ora "),
-    ("community.rules_votes_only", {"boost": 1, "share": 40}, "lasts 1 hour ", "dura 1 ora "),
-    ("community.rules_after", {"days": 1}, "at least 1 day old", "almeno 1 giorno e"),
-    ("community.cannot_too_new", {"days": 1}, "1 day old.", "dopo 1 giorno."),
-    ("account.quota_community_hint", {"min": 1, "window": "1 h"}, "at least 1 supporter and", "almeno 1 sostenitore e"),
     ("account.tier_req_account_days", {"need": 1, "have": 0}, "at least 1 day old", "almeno 1 giorno "),
     ("account.tier_req_clean_days", {"need": 1}, "in the last day", "nell'ultimo giorno"),
     ("chat.no_history_explainer", {"hours": 1}, "erased 1 hour after", "cancellata 1 ora dopo"),
@@ -59,12 +53,6 @@ COUNTED_TEXTS = [
 
 # The German singular of the same texts, by key.
 GERMAN_SINGULAR = {
-    "community.rules": "mindestens 1 Person unterstützt",
-    "community.rules_tokens": "Tokens gelten 1 Stunde ",
-    "community.rules_votes_only": "gilt 1 Stunde ",
-    "community.rules_after": "mindestens 1 Tag alt",
-    "community.cannot_too_new": "1 Tag alt sind.",
-    "account.quota_community_hint": "mindestens 1 Unterstützer und",
     "account.tier_req_account_days": "mindestens 1 Tag alt",
     "account.tier_req_clean_days": "des letzten Tages",
     "chat.no_history_explainer": "wird 1 Stunde nach",

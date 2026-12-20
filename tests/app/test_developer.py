@@ -121,13 +121,10 @@ def test_overview_page(app, dev):
     from bananachat.db import credits, settings
 
     with app.app_context():
-        settings.update(music_enabled=1, music_bonus_mode="multiplier", music_credit_multiplier=2)
-        from bananachat import db
-        db.execute("UPDATE users SET music_opted_in=1 WHERE id=?", (dev.user["id"],))
         credits.charge(dev.user["id"], 5000, 5000, request_type="api")
     html = dev.get("/developer").get_data(as_text=True)
     assert 'style="' not in html
-    assert '<progress class="meter' in html and 'value="11.1"' in html  # 10k of 90k (45k x 2 bonus)
+    assert '<progress class="meter' in html and 'value="22.2"' in html  # 10k of 45k
     # The address is wrapping text (it may break before its last part), not a one-line field.
     assert '>http://localhost/<wbr>v1</code>' in html and "OpenAI(base_url=&#34;http://localhost/v1&#34;" in html
     assert "llama3.2:3b" in html and "qwen3:4b" in html

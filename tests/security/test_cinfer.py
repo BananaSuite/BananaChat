@@ -194,35 +194,6 @@ def test_c2_2_the_hold_is_given_back_when_the_answer_ends(app, make_user):
 
 # ----- C2-4: community grants of unlimited use -------------------------------------------------------------------
 
-def test_c2_4_three_friends_cannot_grant_unlimited_use(app, make_user):
-    """A temporary unlimited grant would lift every token limit while supporters renounce nothing."""
-    from bananachat import db
-    from bananachat.db import credits, settings
-    from bananachat.services import community, limits
-
-    with app.app_context():
-        settings.update(community_min_account_days=0)
-    asker, ann, bob, cid = (make_user(name) for name in ("asker", "ann", "bob", "cid"))
-    with app.test_request_context():
-        outcome = credits.submit_request(asker["id"], None, 0, "need it for my project", kind="temporary",
-                                         pool="api", hours=720, unlimited=True, community=True)
-        assert outcome["status"] == "pending"
-        row = db.one("SELECT * FROM quota_requests WHERE id=?", (outcome["id"],))
-        assert row["community"] == 0  # it waits for an administrator only
-        # A request put to the vote by an earlier release cannot be approved by votes either.
-        db.execute("UPDATE quota_requests SET community=1, community_until=? WHERE id=?",
-                   (db.now(timedelta(hours=72)), outcome["id"]))
-        assert community.count_open() == 0
-        for person in (ann, bob, cid):
-            try:
-                community.vote(person, outcome["id"], "support", 0)
-            except community.VoteError:
-                pass
-        row = db.one("SELECT * FROM quota_requests WHERE id=?", (outcome["id"],))
-        assert row["status"] == "pending" and row["grant_id"] is None
-        with limits.snapshot(fresh=True):
-            assert not limits.effective(asker, "api").unlimited
-
 
 # ----- C3-8: one bad request must not rest every subscription account ---------------------------------------------
 

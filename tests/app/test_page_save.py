@@ -95,8 +95,8 @@ def settings_pages(site) -> list[str]:
     user, model = site["user"]["id"], site["model"]["id"]
     return [
         "/admin/settings", "/admin/quotas", "/admin/quotas/effort", "/admin/quotas/tiers",
-        f"/admin/quotas/models/{model}", f"/admin/users/{user}", f"/admin/users/{user}/limits",
-        "/admin/agents", "/admin/music", "/admin/models/settings", f"/admin/models/{model}/edit",
+        f"/admin/quotas/models/{model}", f"/admin/users/{user}/limits",
+        "/admin/agents", "/admin/models/settings", f"/admin/models/{model}/edit",
         f"/admin/models/{site['deprecated']['id']}/edit",
         f"/admin/models/categories/{site['category']}/edit", "/admin/personalities/featured/new",
         f"/admin/personalities/{site['featured']}/edit", "/admin/access/agents/0", f"/admin/access/model/{model}",

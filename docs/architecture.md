@@ -105,22 +105,10 @@ with db.transaction():                                        # BEGIN IMMEDIATE 
   dropped in the browser). Each area owns `bananachat/i18n/<area>.json` with
   identical key sets for `en`, `it` and `de`; keys are namespaced by area. The
   administrator interface is English-only by design and does not use the catalogues.
-* **BM mode** (the easy mode, a simpler interface) is on for everyone
-  (`site_settings.bm_mode_global`) or per account (`users.bm_mode`). Who
-  switches an account's: `users.bm_mode_control` (`self`, `admin`, or `site`:
-  `site_settings.bm_mode_self_service`); see `db.users.bm_mode` and
-  `bm_mode_switchable`. **Admin → Settings** sets both site columns with one
-  choice (each person, administrators, or on for everyone). The preferences API
-  reports it as `bm_mode` and ignores a change the account may not make.
-  While it is on, `<body>` has the class `bm-mode`, and every element with the
-  class `bm-hide` is hidden: mark advanced controls and extra navigation with
-  it. Hidden controls must not keep acting unseen: the chat sends no reasoning
-  effort or sampling settings in BM mode.
-* **Easter eggs**: the mascot's live in `static/js/mascot.js`. Each has a site
-  switch (`site_settings.easter_<egg>`) and a personal one (`egg_<egg>`
-  preference); `db.users.easter_eggs()` combines them into the mascot button's
-  `data-mascot-*` attributes, which the script reads at every use, so the
-  Appearance page can switch them live. A new easter egg gets both switches.
+* **Easter eggs**: the banana's live in `static/js/mascot.js`. Each has a site
+  switch (`site_settings.easter_<egg>`); `db.users.easter_eggs()` turns them into
+  the banana button's `data-mascot-*` attributes, which the script reads at every
+  use, so the Appearance page can switch them live.
   The keyboard eggs are BananaSuite's shared `banana-eggs/v1`: the files in
   `static/banana-eggs/`, `bananachat/eggs.py` and
   `tests/fixtures/eggs-vectors.json` are copies of BananaWiki's and stay
@@ -394,7 +382,7 @@ unit of earlier releases). Storage lives in `db/limits.py`, decisions in
 every number with its reasons (`Reason` codes rendered from the
 `account.reason_*` catalogue keys), in this order: custom limit, else policy ×
 tier (when `auto_tiers`) → dynamic multiplier (model limits: its deviation ×
-the sensitivity) → music bonus (pools) → grants (unlimited wins, then
+the sensitivity) → grants (unlimited wins, then
 multipliers, then extras) → administrators unlimited. `db.credits.budget(user, pool)` is the pool's short form,
 including availability, weekly exhaustion and the next reset time.
 **Admission** is `limits.admit(user, pool, model)`: the pool's tokens (unless
@@ -466,40 +454,14 @@ are exact and may be lower. A request needs the limit it
 raises to be on, and approval is refused once an administrator switched that
 limit off, since a custom value would switch it back on for one account.
 Migration 9 converted credits (1 credit = 1,000 tokens) and migration 16
-folded the slow allowance into the five-hour amount. The old credit and
-slow-allowance columns are kept for rollback and grant nothing.
-
-Fixed music bonuses have independent five-hour and weekly amounts. When
-`site_settings.music_bonus_fixed_weekly_tokens` is NULL, the weekly bonus is
-seven times the five-hour one. Automatic approval compares the requested total
-with one ceiling.
+folded the slow allowance into the five-hour amount; migration 36 dropped the
+old settings columns. `settings.update` ignores their names (`settings.RETIRED`),
+which cached forms and older scripts may still send. Automatic approval compares
+the requested total with one ceiling.
 
 A request's `model_id` also targets one model's own limits for the `window`,
 `weekly`, `rate` and `temporary` kinds (approval sets `user_model_limits`, or a
 grant for that model). Requests can be withdrawn (`status='cancelled'`).
-
-**Community consent** (`services/community.py`, board in `web/community.py`,
-migration 14): a request sent with `community=1` is open for votes until
-`community_until`. Each person has one row in `quota_request_votes` (support or
-object; a support may renounce `tokens` in the request's `scope` of its `pool`
-or `model_id`, capped by `community_max_pledge_percent` of their own base limit
-across everything they hold). `community.consent` counts supporters, the share
-in favour and the renounced tokens against the increase ×
-`community_coverage_percent`; when reached, `community.apply` grants the
-increase for `community_boost_hours` (a temporary request: its own hours; an
-effort request unlocks the level) with `resolution_source='community'`, and the
-supporters' pledges get `starts_at`/`ends_at`, which `limits.effective` and
-`limits.model_limits` subtract from their limits (reason `renounced`). An
-administrator's decision, a cancellation or the `community-quota` job closing
-expired voting release unapplied pledges (`released_at`); a closed request
-stays pending for administrators. The kinds offered are `community_kinds`; effort
-and rate requests cost supporters nothing (no tokens to renounce), so they are
-left out unless an administrator lists them (default `window,weekly,temporary`
-since migration 29). A temporary request for unlimited use is never
-offered to the community (`community.offered(..., unlimited=True)`, and
-`voting_open`/`apply` refuse such rows from earlier releases): it lifts every
-token limit, which no pledge can cover, so only an administrator can grant it.
-Temporary token increases need pledges like 5-hour ones.
 
 **Quota fallback** (`limits.quota_fallback`, chat only): a model chosen by
 name that is blocked for the account switches to a usable candidate, the same

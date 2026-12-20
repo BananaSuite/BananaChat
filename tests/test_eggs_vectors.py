@@ -30,11 +30,6 @@ def test_clean_reads_and_saves_as_every_copy_does(case):
         assert eggs.clean(case["input"], strict=True) == case["clean"]
 
 
-@pytest.mark.parametrize("case", VECTORS["legacy"], ids=[case["name"] for case in VECTORS["legacy"]])
-def test_legacy_import(case):
-    assert eggs.from_legacy(case["value"], case["columns"]) == case["result"]
-
-
 def test_the_default_is_the_konami_code_and_survives_cleaning():
     default = eggs.default_config()
     assert [egg["keys"] for egg in default["eggs"]] == [eggs.KONAMI]

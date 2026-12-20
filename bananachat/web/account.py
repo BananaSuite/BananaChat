@@ -17,9 +17,9 @@ from bananachat import PRODUCT_NAME, db, security, totp
 from bananachat.db import access as access_db
 from bananachat.db import catalog, chats, credits, hosting_links, tokens, users
 from bananachat.db import limits as limits_db
-from bananachat.formatting import local_time, parse_amount, tokens_text
-from bananachat.i18n import DECIMAL_COMMA, translate, translate_html
-from bananachat.services import community, exports, hosting_signin, limits, two_step
+from bananachat.formatting import parse_amount, tokens_text
+from bananachat.i18n import DECIMAL_COMMA, translate
+from bananachat.services import exports, hosting_signin, limits, two_step
 from bananachat.services.access import AccessContext, is_image_model, is_text_model
 from bananachat.services.agents import service as agents_service
 
@@ -97,7 +97,7 @@ def _window(window) -> dict | None:
 
 
 def limits_summary(user) -> list[dict]:
-    """Per pool: request rate, 5-hour and weekly tokens with usage and resets, and why (bonus, tier, grants...)."""
+    """Per pool: request rate, 5-hour and weekly tokens with usage and resets, and why (tier, grants...)."""
     result = []
     for pool in limits.visible_pools(user):
         current = limits.effective(user, pool)
@@ -303,13 +303,9 @@ def _page(draft: dict | None = None):
     user = security.current_user()
     settings = g.settings
     config = current_app.config["BC"]
-    bonus_mode, bonus_tokens, _ = credits.music_bonus(user["id"], settings)
     usage = limits_summary(user)
-    bonus_weekly = credits.music_weekly_fixed(settings) if bonus_mode == "fixed" and \
-        any(pool["weekly"] for pool in usage) else 0
     access = access_overview(user)
     pending = credits.pending_request(user["id"])
-    community_options = community.settings(settings)
     form = _request_form(user) if user["role"] != "admin" else None
     hosting_mode = hosting_signin.effective_mode(settings)
     hosting_link = hosting_links.link_of(user["id"]) if hosting_mode != "local" else None
@@ -329,20 +325,12 @@ def _page(draft: dict | None = None):
         grants=_grants(user),
         dynamic=_dynamic(user),
         tier=_tier(user),
-        bonus_mode=bonus_mode,
-        bonus_tokens=bonus_tokens,
-        bonus_weekly=bonus_weekly,
         quota_form=form,
         auto_approve=bool(settings.get("quota_auto_approve_enabled")),
         auto_max_tokens=int(settings.get("quota_auto_approve_max_tokens") or 0),
         auto_max_weekly=int(settings.get("quota_auto_approve_max_weekly_tokens") or 0),
         pending_quota=pending,
         pending_summary=request_summary(pending) if pending else "",
-        pending_consent=_consent_view(pending) if pending and pending["community"] else None,
-        community=community_options,
-        community_kinds_text=", ".join(_t(f"account.quota_kind_{kind}") for kind in community_options["kinds"]),
-        pledges=[{"row": row, "summary": pledge_summary(row)} for row in community.my_pledges(user["id"])]
-        if user["role"] != "admin" else [],
         quota_history=[{"row": row, "summary": request_summary(row)} for row in credits.user_requests(user["id"])],
         sessions=_sessions(user["id"]),
         two_step_state=two_step.state(user["id"]),
@@ -442,24 +430,6 @@ def _request_form(user) -> dict:
             "efforts": efforts,
             "hours_max": credits.REQUEST_HOURS_MAX, "weekly_max": credits.REQUEST_WEEKLY_MAX}
 
-
-def _consent_view(row) -> dict:
-    """How far the community backs a pending request, for the page."""
-    options = community.settings(g.settings)
-    consent = community.consent(row, options)
-    return {"supporters": consent.supporters, "objectors": consent.objectors, "pledged": consent.pledged,
-            "needed": consent.needed, "min": consent.min_supporters, "percent": consent.percent,
-            "approval": consent.approval_percent, "open": community.voting_open(row, options),
-            "until": row["community_until"], "closed": bool(row["community_closed_at"])}
-
-
-def pledge_summary(row):
-    """"12k tokens per 5 hours of Chat for alice, until …" for one renounced amount (page markup)."""
-    what = row["model_name"] if row["model_id"] is not None else _t(f"account.pool_{row['pool'] or 'api'}")
-    key = "account.pledge_active" if row["starts_at"] else "account.pledge_promised"
-    return translate_html(g.lang, key, tokens=_amount(row["tokens"]),
-                          period=_t(f"account.pledge_scope_{row['scope'] or 'window'}"), target=what,
-                          user=row["username"], until=local_time(row["ends_at"]))
 
 
 def _request_tokens(row, name: str, legacy: str):
@@ -910,7 +880,7 @@ def _int(value, default=None):
 
 
 REQUEST_FIELDS = ("kind", "pool", "tokens", "weekly_tokens", "rate_per", "rate_requests", "hours",
-                  "extra_tokens", "unlimited", "effort_model", "effort_level", "reason", "community")
+                  "extra_tokens", "unlimited", "effort_model", "effort_level", "reason")
 
 
 def _tokens_field(value):
@@ -958,7 +928,7 @@ def quota_request():
             form.get("reason") or "", kind=kind, pool=pool, weekly=_tokens_field(form.get("weekly_tokens")),
             per=form.get("rate_per"), requests=_int(form.get("rate_requests")), hours=_int(form.get("hours")),
             unlimited=form.get("unlimited") == "1", model_id=model_id, level=form.get("effort_level"),
-            community=form.get("community") == "1")
+)
     except credits.RequestError as error:
         params = dict(error.params)
         if "max" in params and error.key == "quota_range":
@@ -978,8 +948,6 @@ def quota_request():
                                                        "effort": row["effort_level"]}, security.client_ip())
     if outcome["status"] == "approved":
         flash(_t("account.quota_approved_now", summary=request_summary(row)), "success")
-    elif row["community"]:
-        flash(_t("account.quota_submitted_community"), "success")
     else:
         flash(_t("account.quota_submitted"), "success")
     return _back("quota")
@@ -988,7 +956,7 @@ def quota_request():
 @bp.post("/account/quota-request/cancel", endpoint="quota_cancel")
 @security.login_required
 def quota_cancel():
-    """Withdraw the pending quota request (pledges made for it are released)."""
+    """Withdraw the pending quota request."""
     user = security.current_user()
     pending = credits.pending_request(user["id"])
     if pending is None or not credits.cancel_request(pending["id"], user["id"]):

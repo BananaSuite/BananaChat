@@ -29,7 +29,6 @@
     <div class="stack-sm">
       <p class="hint mb-0">{{ t("developer.credits_explained") }}</p>
       {% if summary.weekly_limited %}<p class="hint mb-0">{{ t("developer.credits_weekly_explained") }}</p>{% endif %}
-      {% if summary.bonus %}<p class="hint dev-note mb-0">{{ icon("music") }} {{ summary.bonus }}</p>{% endif %}
       {% for note in summary.notes %}<p class="hint dev-note mb-0">{{ icon("info") }} {{ note }}</p>{% endfor %}
     </div>
   </details>

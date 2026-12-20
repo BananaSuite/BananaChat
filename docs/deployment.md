@@ -113,12 +113,13 @@ The chat service and Ollama bind to loopback. Model files are stored under `/opt
 ```sh
 sudo bananachat source check
 sudo bananachat update
+sudo bananachat update --release v1.8.0   # this release, once, instead of the newest
 sudo bananachat updates enable --require-signatures /root/allowed_signers --interval 60
 sudo bananachat updates status
 sudo bananachat updates disable
 ```
 
-`source check` shows what an update would deploy, without deploying it. Updates follow **release tags** by default: the highest `vX.Y.Z` tag of the source, never work pushed after it. Until the source has one, an update reports that there is nothing to update to. A source configured before 1.7 keeps following its branch until `source set --track tags`. Automatic checking uses a systemd timer with a small randomised delay. Disabling updates prevents the next update; an already applying transaction finishes safely. An intentionally stopped application is not restarted by the updater.
+`source check` shows what an update would deploy, without deploying it. `update --release` deploys the named release whatever the source follows, as long as it is not older than what runs now; the next update follows the source again. An installation older than 1.8.0 needs it once (see [UPGRADING](../UPGRADING.md#starting-from-a-release-before-180)). Updates follow **release tags** by default: the highest `vX.Y.Z` tag of the source, never work pushed after it. Until the source has one, an update reports that there is nothing to update to. A source configured before 1.7 keeps following its branch until `source set --track tags`. Automatic checking uses a systemd timer with a small randomised delay. Disabling updates prevents the next update; an already applying transaction finishes safely. An intentionally stopped application is not restarted by the updater.
 
 An automatic update installs new code as root with nobody reviewing it, so `updates enable` requires signature checks (`--require-signatures`, now or configured before; see [below](#what-a-bad-commit-can-and-cannot-do)). `--allow-unsigned` turns automatic updates on without them: then anyone who can push to the source can run code on your server, and `status` warns about it. Clearing the requirement while automatic updates are on (`source set --clear-signatures`) needs `--allow-unsigned` too.
 
@@ -161,7 +162,7 @@ sudo bananachat source check
 sudo bananachat update
 ```
 
-The installed updater prepares the new code, backs everything up, starts it and checks `/health` before letting users back in; if anything fails it restores the old code together with the old database. On first start the database is upgraded in place (the current release uses schema version 35). New optional settings are listed in [configuration](configuration.md) and in the [changelog](../CHANGELOG.md). After updating, reload open browser tabs. For a manual installation, take a complete backup before starting the new release and restore its matching code and database if you roll back.
+The installed updater prepares the new code, backs everything up, starts it and checks `/health` before letting users back in; if anything fails it restores the old code together with the old database. On first start the database is upgraded in place (the current release uses schema version 36). This release upgrades databases from 1.8.0 or later: update an older installation to 1.8.0 first and start it once. New optional settings are listed in [configuration](configuration.md) and in the [changelog](../CHANGELOG.md). After updating, reload open browser tabs. For a manual installation, take a complete backup before starting the new release and restore its matching code and database if you roll back.
 
 Web and compute servers update independently, each with its own timer; if a release needs an order, UPGRADING.md says so.
 

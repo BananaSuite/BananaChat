@@ -1,4 +1,4 @@
-"""Regression tests for the BananaChat findings of the security re-audit (AUDIT.md, R4-*)."""
+"""Regression tests for the BananaChat findings of the security re-audit (R4-*)."""
 
 from __future__ import annotations
 

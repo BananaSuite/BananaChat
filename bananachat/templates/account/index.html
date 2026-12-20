@@ -320,10 +320,6 @@
           <p class="hint mb-0">{{ t("account.tier_top") }}</p>
           {% endif %}
           {% endif %}
-          {% if bonus_mode != "none" and user.role != "admin" %}
-          <p class="mt-2 mb-0">{% if bonus_mode == "multiplier" %}{{ t("account.bonus_multiplier", factor=(bonus_tokens | credits)) }}{% else %}{{ t("account.bonus_fixed_weekly" if bonus_weekly else "account.bonus_fixed", tokens=(bonus_tokens | tokens), weekly=(bonus_weekly | tokens)) }}{% endif %}
-            {% if music_nav_visible %}<a href="{{ url_for('music.free_quota') }}">{{ t("account.bonus_details") }}</a>{% endif %}</p>
-          {% endif %}
         </section>
 
         {# ----- quota requests ----- #}
@@ -337,14 +333,6 @@
           <h2 id="quota-title">{{ t("account.quota") }}</h2>
           {% if pending_quota %}
           <div class="alert alert-info mb-2">{{ icon("info") }}<p>{{ t_html("account.quota_pending", summary=pending_summary, date=(pending_quota.created_at | local_time)) }}</p></div>
-          {% if pending_consent %}
-          <div class="stack mb-2" id="quota-consent">
-            <p class="mb-0"><strong>{{ t("account.consent_title") }}</strong>
-              {% if pending_consent.open %}{{ t_html("account.consent_open", date=(pending_consent.until | local_time)) }}{% else %}{{ t("account.consent_closed") }}{% endif %}</p>
-            <p class="hint mb-0">{{ t("account.consent_progress", supporters=pending_consent.supporters, min=pending_consent.min, objectors=pending_consent.objectors, percent=pending_consent.percent, approval=pending_consent.approval) }}{% if pending_consent.needed %} {{ t("account.consent_tokens", pledged=(pending_consent.pledged | compact), needed=(pending_consent.needed | tokens)) }}{% endif %}</p>
-            {% if pending_consent.open %}<p class="hint mb-0"><a href="{{ url_for('community.index') }}">{{ t("account.consent_board") }}</a></p>{% endif %}
-          </div>
-          {% endif %}
           <form method="post" action="{{ url_for('account.quota_cancel') }}" class="mb-2">
             {{ csrf() }}
             <button type="submit" class="btn btn-sm" data-confirm="{{ t('account.quota_cancel_confirm') }}">{{ t("account.quota_cancel") }}</button>
@@ -454,20 +442,8 @@
               <textarea id="quota_reason" name="reason" required minlength="5" maxlength="1000" data-counter aria-describedby="quota_reason_hint">{{ draft.reason if is_draft and draft.reason }}</textarea>
               <span class="hint" id="quota_reason_hint">{{ t("account.quota_reason_hint") }}</span>
             </div>
-            {% if community.enabled and community.kinds %}
-            <div class="field">
-              <label class="check"><input type="checkbox" name="community" value="1"{% if not is_draft or draft.prefill or draft.community == "1" %} checked{% endif %}><span>{{ t("account.quota_community") }}</span></label>
-              <span class="hint">{{ t("account.quota_community_hint", window=t("time.hours", count=community.hours), min=community.min_supporters, count=community.min_supporters) }}{% if community.kinds | length < 5 %} {{ t("account.quota_community_kinds", kinds=community_kinds_text) }}{% endif %}{% if "temporary" in community.kinds %} {{ t("account.quota_community_unlimited") }}{% endif %}</span>
-            </div>
-            {% endif %}
             <div class="form-actions"><button type="submit" class="btn btn-primary">{{ t("account.quota_submit") }}</button></div>
           </form>
-          {% endif %}
-          {% if pledges %}
-          <h3 class="mt-3">{{ t("account.pledges") }}</h3>
-          <ul class="plain-list">
-            {% for item in pledges %}<li>{{ item.summary }}</li>{% endfor %}
-          </ul>
           {% endif %}
           {% if quota_history %}
           <h3 class="mt-3">{{ t("account.history") }}</h3>
@@ -480,7 +456,7 @@
                 <tr>
                   <td class="nowrap cell-full">{{ item.row.created_at | local_time }}</td>
                   <td class="cell-full" data-label="{{ t('account.requested') }}">{{ item.summary }}</td>
-                  <td data-label="{{ t('common.status') }}">{{ status_badge(item.row.status) }}{% if item.row.resolution_source == "automatic" %} <span class="hint">{{ t("account.automatic") }}</span>{% elif item.row.resolution_source == "community" %} <span class="hint">{{ t("account.by_community") }}</span>{% endif %}</td>
+                  <td data-label="{{ t('common.status') }}">{{ status_badge(item.row.status) }}{% if item.row.resolution_source == "automatic" %} <span class="hint">{{ t("account.automatic") }}</span>{% endif %}</td>
                   <td class="cell-full" data-label="{{ t('account.reply') }}">{% if item.row.admin_message %}{{ item.row.admin_message }}{% else %}<span class="table-only">—</span>{% endif %}</td>
                 </tr>
                 {% endfor %}

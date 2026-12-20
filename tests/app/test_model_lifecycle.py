@@ -1033,29 +1033,3 @@ def test_the_lifecycle_job_runs_every_step(app, fake_ollama):
     with ctx(app):
         background.jobs()["model-lifecycle"].function(app)
     assert model(app, "qwen3:4b")["retired_at"] and model(app, "llama3.2:3b")["failing_at"] is None
-
-
-def test_the_migration_can_run_again_and_removes_duplicate_downloads(tmp_path):
-    import importlib
-
-    from bananachat import db
-
-    v10_model_lifecycle = importlib.import_module("bananachat.db.migrations.v10_model_lifecycle")
-
-    path = tmp_path / "application.db"
-    db.configure(path)
-    db.init_db()
-    connection = sqlite3.connect(path)
-    connection.execute("DROP INDEX idx_pull_jobs_one_active")
-    for key in ("a", "b"):
-        connection.execute("INSERT INTO model_pull_jobs (ollama_name, backend, status, idempotency_key, created_at) "
-                           "VALUES ('dup:1b', 'ollama', 'queued', ?, '2026-01-01 00:00:00')", (key,))
-    v10_model_lifecycle.upgrade(connection)
-    v10_model_lifecycle.upgrade(connection)
-    connection.commit()
-    statuses = [row[0] for row in connection.execute("SELECT status FROM model_pull_jobs ORDER BY id")]
-    assert statuses == ["queued", "cancelled"]
-    assert connection.execute("SELECT config FROM model_lifecycle_policy").fetchone()[0] == "{}"
-    connection.close()
-    db.close_thread_connection()
-

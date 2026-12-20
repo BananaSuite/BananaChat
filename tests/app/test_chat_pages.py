@@ -53,6 +53,18 @@ def test_chat_index_reuses_the_empty_chat_and_the_page_is_csp_clean(app, alice):
     assert data["session"]["incognito"] is False and [model["name"] for model in data["models"]]
 
 
+def test_without_any_model_the_empty_chat_says_where_models_come_from(app, make_user):
+    for username, role in (("ada", "admin"), ("bob", "user")):
+        browser = user_browser(app, make_user, username, role)
+        html = browser.get(browser.get("/chat").headers["Location"]).get_data(as_text=True)
+        assert 'id="no-models"' in html and page_data(html)["models"] == []
+        # Only an administrator can add one: only they get the way there.
+        assert ('href="/admin/models"' in html.split('id="no-models"')[1].split("</p>")[0]) is (role == "admin")
+    setup_models(app)
+    html = browser.get(browser.get("/chat").headers["Location"]).get_data(as_text=True)
+    assert 'id="no-models"' not in html
+
+
 def test_renaming_sets_the_title(app, alice):
     session_id = chat_with_answer(alice)
     response = alice.post_json(f"/chat/{session_id}/title", {"title": "  Trip   plans "})

@@ -1,15 +1,12 @@
-/* The mascot in place of the top bar logo: idle bob, blink, hover tilt, hop on click, sunglasses drop
-   (static/js/mascot.js, which names the BananaWiki mascot this follows). Less motion, asked in Customise or
-   by the system, keeps it still: the blocks at the end. */
+/* The banana in the top bar: hover tilt, hop on click, sunglasses drop (static/js/mascot.js). It stands still
+   otherwise. Less motion, asked in Appearance or by the system: the blocks at the end. */
 
 .mascot { display: inline-flex; flex: none; padding: 0; border: 0; background: none; cursor: pointer;
   line-height: 0; border-radius: var(--radius-sm); touch-action: manipulation; }
-/* The sprite's two empty left columns go into the bar's padding, and the name follows the art at the brand's
-   .55rem gap plus 2px instead of the bar's gap (1.25rem, .5rem with the menu collapsed). */
 /* The sprite's two empty left columns go into the bar's padding; the name follows the art as in BananaWiki. */
 .topbar > .mascot { margin-left: -3px; }
 .topbar > .mascot + .brand { margin-left: -.25rem; }
-.mascot__body { display: inline-block; animation: mascot-bob 2.4s steps(1, end) infinite; }
+.mascot__body { display: inline-block; }
 .mascot .mascot-sprite { display: block; width: 24px; height: 24px; transition: transform .15s steps(2, end); }
 .mascot:focus-visible .mascot-sprite { transform: rotate(-8deg); }
 /* Touch screens keep :hover after a tap, which would leave the banana tilted. */
@@ -25,15 +22,12 @@
   .topbar > .mascot + .brand { margin-left: -.75rem; }
 }
 
-.mascot-sprite .mascot__eyes { animation: mascot-blink 5s steps(1, end) infinite; }
 .mascot-sprite:not(.mascot-sprite--shades) .mascot__shades { visibility: hidden; }
 .mascot--shades-drop .mascot__shades { animation: mascot-shades-drop .5s steps(1, end); }
 /* Added by the script when the sunglasses land; seen only while it runs across the lenses. */
 .mascot__glint { opacity: 0; }
 .mascot--shades-drop .mascot__glint { animation: mascot-glint .32s steps(1, end) .5s; }
 
-@keyframes mascot-bob { 0% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
-@keyframes mascot-blink { 0%, 100% { opacity: 1; } 94% { opacity: 0; } 97% { opacity: 1; } }
 @keyframes mascot-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px); }
   70% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
 @keyframes mascot-hop-high { 0% { transform: translateY(0); } 40% { transform: translateY(-9px); }
@@ -45,13 +39,6 @@
 /* Lens columns 4, 5, 7 and 8: the bridge between them is skipped. */
 @keyframes mascot-glint { 0% { opacity: 1; transform: translateX(0); } 25% { transform: translateX(1px); }
   50% { transform: translateX(3px); } 75% { transform: translateX(4px); } 100% { opacity: 0; transform: translateX(4px); } }
-
-/* The animated mascot easter egg switched off (site or person): a still banana, like with less motion. */
-.mascot[data-mascot-motion="0"] :is(.mascot__body, .mascot__eyes) { animation: none; }
-.mascot[data-mascot-motion="0"] .mascot-sprite { transition: none; }
-@media (hover: hover) {
-  .mascot[data-mascot-motion="0"]:hover .mascot-sprite { transform: none; }
-}
 
 /* Less motion: app.css runs every animation once in no time, which would still flick the banana; it stands
    still instead (clicks still put the sunglasses on). After the rules, as it uses the same selectors. */

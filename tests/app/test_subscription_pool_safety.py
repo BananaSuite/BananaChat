@@ -424,16 +424,6 @@ def test_output_and_token_totals_are_bounded(app, provider, adapter, monkeypatch
     assert db.scalar("SELECT COUNT(*) FROM subscription_account_leases") == 0
 
 
-def test_migration_is_additive_and_rerunnable_without_altering_current_local_budget(app, provider, adapter):
-    account = add(provider)
-    pool.record_usage(account, 4, 2, provider=provider)
-    before = dict(pool_db.get(account))
-    migration = importlib.import_module("bananachat.db.migrations.v26_subscription_pool")
-    migration.upgrade(db.conn())
-    migration.upgrade(db.conn())
-    assert dict(pool_db.get(account)) == before
-
-
 @pytest.mark.parametrize("report", [{"weekly_used": 0}, {"window_resets_at": "2099-01-01 00:00:00"},
                                      {"window_limit": 200_000}])
 def test_partial_report_cannot_refresh_another_or_missing_usage_snapshot(app, provider, adapter, report):

@@ -23,7 +23,7 @@ FINDS_PER_MINUTE = 10
 
 def _offered(settings: dict, prefs: dict) -> bool:
     """Whether key-sequence eggs play for this person: the site offers them and the person wants them."""
-    return users.easter_eggs(prefs, settings)["konami"]
+    return users.easter_eggs(settings)["konami"]
 
 
 def page_config(settings: dict, user, prefs: dict, language: str) -> Markup | None:

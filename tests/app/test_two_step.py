@@ -576,24 +576,3 @@ def test_wrong_confirmations_are_limited(app, admin, make_user):
 
 
 # ----- upgrade ------------------------------------------------------------------------------------
-
-def test_the_upgrade_keeps_existing_sign_ins_and_leaves_two_step_off(tmp_path):
-    from bananachat.db.migrations import APPLICATION_ID, MIGRATIONS, SCHEMA_VERSION
-    from sqlite_migrations import apply_migrations
-
-    with closing(sqlite3.connect(tmp_path / "v23.db")) as conn:
-        conn.isolation_level = None
-        apply_migrations(conn, APPLICATION_ID, MIGRATIONS[:23])
-        conn.execute("INSERT INTO users (id, username, password, role) VALUES ('u1', 'alice', 'hash', 'admin')")
-        conn.execute("INSERT INTO auth_sessions (id_hash, user_id, expires_at) VALUES ('s1', 'u1', '2999-01-01')")
-        apply_migrations(conn, APPLICATION_ID, MIGRATIONS)
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
-        assert conn.execute("SELECT user_id, verified_at FROM auth_sessions").fetchall() == [("u1", None)]
-        assert conn.execute("SELECT admin_two_step_required FROM site_settings").fetchone() == (0,)
-        assert conn.execute("SELECT COUNT(*) FROM user_two_step").fetchone() == (0,)
-        conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("INSERT INTO user_two_step (user_id, secret_encrypted, enabled_at) VALUES ('u1', 'x', 'now')")
-        conn.execute("DELETE FROM users WHERE id='u1'")
-        assert conn.execute("SELECT COUNT(*) FROM user_two_step").fetchone() == (0,)
-        apply_migrations(conn, APPLICATION_ID, MIGRATIONS)
-        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

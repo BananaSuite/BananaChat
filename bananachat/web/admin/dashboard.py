@@ -43,8 +43,7 @@ def dashboard():
 
 # Actions whose target is an account id; other ids (keys, requests, invitations) are not usernames.
 _ACCOUNT_TARGETS = ("account.", "auth.", "admin.user_", "admin.limits_user_")
-_TARGET_LABELS = {"api_token.": "API key #{}", "quota.": "Request #{}", "access.request": "Request #{}",
-                  "community.": "Request #{}"}
+_TARGET_LABELS = {"api_token.": "API key #{}", "quota.": "Request #{}", "access.request": "Request #{}"}
 
 
 def _with_target_names(rows) -> list[dict]:

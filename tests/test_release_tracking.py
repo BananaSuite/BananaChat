@@ -7,6 +7,7 @@ fetched code as root, so turning them on requires signature checks
 revisions (--allow-unsigned).
 """
 
+import json
 import shutil
 import subprocess
 
@@ -144,3 +145,30 @@ def test_enabling_automatic_updates_requires_signatures_unless_explicitly_waived
     assert run_cli(monkeypatch, manager, "source", "set", "--clear-signatures", "--allow-unsigned") == 0
     assert manager.source()["signing"] == "none"
     assert read_json(manager.config_dir / "updates.json")["unsigned"] is True
+
+
+def test_update_release_steps_through_one_release_then_follows_the_source(tmp_path, checkout, monkeypatch, capsys):
+    """An installation older than 1.8.0 runs 1.8.0 first: ``update --release v1.8.0``, then a plain update."""
+    manager = Manager(tmp_path / "managed", product="BananaChat", system=Services())
+    model = tmp_path / "ollama"
+    model.write_text("fixture")
+    manager.install(checkout, mode="single", ollama_binary=str(model),
+                    source_options={"url": str(checkout), "allow_local": True})
+    stepping_stone = revision(checkout, "1.8.0")
+    tag(checkout, "v1.8.0")
+    latest = revision(checkout, "1.9.0")
+    tag(checkout, "v1.9.0")
+    assert run_cli(monkeypatch, manager, "update", "--release", "v1.8.0") == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["outcome"] == "complete" and result["revision"] == stepping_stone and result["release"] == "v1.8.0"
+    with pytest.raises(RuntimeError, match="no release v1.8.1"):
+        manager.update(release="v1.8.1")
+    with pytest.raises(ValueError, match="vX.Y.Z"):
+        manager.update(release="main")
+    result = manager.update()
+    assert result["outcome"] == "complete" and result["revision"] == latest and result["release"] == "v1.9.0"
+    # Going back to an older release would leave it data it cannot open.
+    with pytest.raises(RuntimeError, match="older than the installed revision"):
+        manager.update(release="v1.8.0")
+    with pytest.raises(SystemExit, match="operator's choice"):
+        run_cli(monkeypatch, manager, "update", "--automatic", "--release", "v1.8.0")

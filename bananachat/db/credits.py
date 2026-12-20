@@ -11,8 +11,7 @@ The limits of each pool and model (request rates, 5-hour and weekly tokens,
 tiers, dynamic adjustment, grants) are decided by
 :mod:`bananachat.services.limits`; :func:`budget` is the short answer
 admission needs. Each pool has one 5-hour token allowance and an optional
-weekly allowance. Music-program participants receive a bonus (multiplier or fixed
-amount). Administrators are never limited.
+weekly allowance. Administrators are never limited.
 
 A ledger row keeps the request's raw ``tokens_in``/``tokens_out`` and a
 ``consumes_limits`` flag (unmetered chat keeps raw usage for reporting). In
@@ -153,41 +152,6 @@ def set_quota(user_id: str, tokens: int, slow: int, updated_by: str | None) -> N
     if not 0 <= tokens <= limits.TOKENS_MAX:
         raise ValueError(f"Quotas must be between 0 and {limits.TOKENS_MAX:,} tokens.")
     limits.set_override(user_id, "api", updated_by, window_tokens=tokens)
-
-
-# ----- music program bonus --------------------------------------------------
-
-def music_bonus(user_id: str, settings: dict | None = None) -> tuple[str, float, float]:
-    """``(mode, amount, 0)``: no bonus, a multiplier, or fixed extra tokens per 5-hour window.
-
-    The final tuple slot is retained for older callers and never grants tokens.
-    """
-    settings = settings if settings is not None else _settings()
-    if not settings.get("music_enabled"):
-        return "none", 1.0, 0.0
-    if not db.scalar("SELECT music_opted_in FROM users WHERE id=?", (user_id,), 0):
-        return "none", 1.0, 0.0
-    if (settings.get("music_bonus_mode") or "multiplier") == "fixed":
-        tokens, _legacy_slow = music_fixed(settings)
-        return "fixed", tokens, 0.0
-    multiplier = settings.get("music_credit_multiplier")
-    multiplier = 2.0 if multiplier is None else max(0.0, float(multiplier))
-    return "multiplier", multiplier, 0.0
-
-
-def music_fixed(settings: dict) -> tuple[float, float]:
-    """The fixed token bonus followed by an inert zero (legacy credit units are a fallback)."""
-    tokens = settings.get("music_bonus_fixed_tokens")
-    if tokens is None:
-        credits = settings.get("music_bonus_fixed_credits")
-        tokens = (30 if credits is None else credits) * TOKENS_PER_CREDIT
-    return float(tokens), 0.0
-
-
-def music_weekly_fixed(settings: dict) -> float:
-    """The weekly music bonus, preserved separately when old 5-hour allowances were combined."""
-    tokens = settings.get("music_bonus_fixed_weekly_tokens")
-    return float(tokens) if tokens is not None else music_fixed(settings)[0] * 7
 
 
 # ----- usage ----------------------------------------------------------------
@@ -427,7 +391,7 @@ def request_rules(row) -> list[dict]:
 def submit_request(user_id: str, tokens: int | None = None, slow: int | None = None, reason: str = "", *,
                    kind: str = "window", pool: str = "api", weekly: int | None = None, per: str | None = None,
                    requests: int | None = None, hours: int | None = None, unlimited: bool = False,
-                   model_id: int | None = None, level: str | None = None, community: bool = False) -> dict:
+                   model_id: int | None = None, level: str | None = None) -> dict:
     """Ask for more: 5-hour (``window``) or ``weekly`` tokens, a higher request ``rate`` (one rule of the
     account, by its unit), a ``temporary`` grant, or a higher reasoning ``effort`` level (one model or all).
 
@@ -435,12 +399,10 @@ def submit_request(user_id: str, tokens: int | None = None, slow: int | None = N
     (every service shares them) instead of a service's; for ``effort`` it names the model (None: all models).
 
     Service 5-hour (and, when configured, weekly) requests within the automatic-approval
-    amounts are approved at once; other requests wait for an administrator, and with *community* (when the
-    site allows it for the kind) for other people's consent too (``services.community``). One request can be
-    pending per account. The deprecated *slow* argument is ignored.
+    amounts are approved at once; other requests wait for an administrator. One request can be pending per
+    account.
     """
     from bananachat.db import limits as limits_db
-    from bananachat.services import community as community_service
     from bananachat.services import limits
 
     reason = (reason or "").strip()
@@ -529,25 +491,19 @@ def submit_request(user_id: str, tokens: int | None = None, slow: int | None = N
         if target is not None:
             values["model_id"] = target["id"]
         status = "approved" if automatic else "pending"
-        community = bool(community) and not automatic and community_service.offered(
-            kind, settings, unlimited=bool(values["grant_unlimited"]))
-        community_until = db.now(timedelta(hours=community_service.settings(settings)["hours"])) \
-            if community else None
         # The credit columns are what earlier releases read.
         credits_value = (values["new_tokens"] or 0) / TOKENS_PER_CREDIT
         cursor = db.execute(
             "INSERT INTO quota_requests (user_id, kind, pool, new_credits, new_slow_credits, new_weekly_credits, "
             "new_tokens, new_slow_tokens, new_weekly_tokens, new_rate_rules, grant_hours, grant_unlimited, model_id, "
             "effort_level, effort_all_models, reason, duration_type, status, resolution_source, created_at, "
-            "resolved_at, community, community_until) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'permanent', ?, ?, ?, ?, "
-            "?, ?)",
+            "resolved_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'permanent', ?, ?, ?, ?)",
             (user_id, kind, pool, _ceil(credits_value), _ceil((values["new_slow_tokens"] or 0) / TOKENS_PER_CREDIT),
              _ceil(values["new_weekly_tokens"] / TOKENS_PER_CREDIT) if values["new_weekly_tokens"] else None,
              values["new_tokens"], values["new_slow_tokens"], values["new_weekly_tokens"], values["new_rate_rules"],
              values["grant_hours"], values["grant_unlimited"], values["model_id"], values["effort_level"],
              values["effort_all_models"], reason,
-             status, "automatic" if automatic else "manual", db.now(), db.now() if automatic else None,
-             int(community), community_until))
+             status, "automatic" if automatic else "manual", db.now(), db.now() if automatic else None))
         if automatic:
             # A granted raise is a custom limit, so restoring defaults for everyone is a deliberate choice.
             _apply(db.one("SELECT * FROM quota_requests WHERE id=?", (cursor.lastrowid,)), user_id)
@@ -660,16 +616,10 @@ def _apply_model(row, resolved_by: str) -> None:
 
 
 def cancel_request(request_id: int, user_id: str) -> bool:
-    """The requester withdraws a pending request; its pledges are released. False when it is not pending."""
-    from bananachat.services import community
-
-    with db.transaction():
-        changed = db.execute("UPDATE quota_requests SET status='cancelled', cancelled_at=?, resolved_at=? "
-                             "WHERE id=? AND user_id=? AND status='pending'",
-                             (db.now(), db.now(), request_id, user_id)).rowcount == 1
-        if changed:
-            community.release(request_id)
-    return changed
+    """The requester withdraws a pending request. False when it is not pending."""
+    return db.execute("UPDATE quota_requests SET status='cancelled', cancelled_at=?, resolved_at=? "
+                      "WHERE id=? AND user_id=? AND status='pending'",
+                      (db.now(), db.now(), request_id, user_id)).rowcount == 1
 
 
 def pending_request(user_id: str):
@@ -705,6 +655,3 @@ def resolve_request(request_id: int, admin_id: str, approved: bool, message: str
         db.execute("UPDATE quota_requests SET status=?, admin_message=?, resolved_at=?, resolved_by=? WHERE id=?",
                    ("approved" if approved else "denied", (message or "")[:1000] or None, db.now(), admin_id,
                     request_id))
-        # An administrator's decision needs nobody's tokens: pledges made for it are released.
-        from bananachat.services import community
-        community.release(request_id)

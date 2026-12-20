@@ -501,7 +501,8 @@ class Manager:
             self.event("backup", "complete", package=str(result), **({"pruning_warnings": warnings} if warnings else {}))
             return result
 
-    def update(self, *, automatic=False, allow_divergent=False, retry_failed=False, allow_unpinned=False):
+    def update(self, *, automatic=False, allow_divergent=False, retry_failed=False, allow_unpinned=False, release=None):
+        """Deploy what the source follows (or the release *release*), with a backup and a rollback on failure."""
         with maintenance_lock(self.root):
             self.recover()
             settings = self.settings()
@@ -511,9 +512,10 @@ class Manager:
                 return self.event("update", "skipped", reason="The application was intentionally stopped.")
             configured = self.source()
             source = GitSource(self.root, configured)
-            sha, selected, forward = source.resolve(settings["revision"])
+            sha, selected, forward = (source.resolve_release(settings["revision"], release) if release
+                                      else source.resolve(settings["revision"]))
             # What was deployed: the release, or the branch (and whether it was the fallback).
-            followed = ({"release": selected} if configured["track"] == "tags"
+            followed = ({"release": selected} if release or configured["track"] == "tags"
                         else {"branch": selected, "used_fallback": selected != configured["branch"]})
             if source.skipped_releases:
                 # Anyone who can push tags can push one that does not verify: reported, never deployed.

@@ -97,7 +97,7 @@ EXEMPT = {
         "admin.limit_effort_model", "admin.user_limits_custom", "admin.user_limits_model", "admin.user_limits_effort",
         "admin.user_limits_exemptions", "admin.user_limits_restore", "admin.user_limits_reset",
         "admin.user_limits_speed", "admin.user_limits_tier", "admin.user_limits_dynamic", "admin.quotas_save",
-        "admin.quotas_policy", "admin.quotas_community", "admin.quotas_fallback", "admin.quotas_chat_consumption",
+        "admin.quotas_policy", "admin.quotas_fallback", "admin.quotas_chat_consumption",
         "admin.quotas_reset_usage", "admin.quotas_restore_defaults", "admin.quota_request_resolve",
         "admin.quotas_save_all", "admin.limit_tiers_save", "admin.user_limits_save",
         "admin.access_policy", "admin.access_member_add", "admin.access_member_remove",
@@ -144,10 +144,7 @@ EXEMPT = {
         "admin.settings_palette_reset", "admin.database_check", "admin.personality_create",
         "admin.personality_featured_create", "admin.personality_featured_update", "admin.personality_publish",
         "admin.agents_settings", "admin.agents_git", "admin.agents_models", "admin.agents_models_refresh",
-        "admin.agents_image_check", "admin.music_settings", "admin.music_remove",
-        "admin.music_upload", "admin.music_rename", "admin.music_move", "admin.music_delete",
-        "admin.music_participant", "admin.music_opt_in_all", "admin.music_opt_out_all",
-        "admin.settings_bm_mode_all", "admin.user_bm_mode",
+        "admin.agents_image_check",
     ),
 }
 

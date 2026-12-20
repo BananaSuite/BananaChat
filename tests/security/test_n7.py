@@ -1,4 +1,4 @@
-"""Regression tests for the message PDF findings of full re-audit pass 8 (AUDIT.md, NC2-1)."""
+"""Regression tests for the message PDF findings of the full re-audit (NC2-1)."""
 
 from __future__ import annotations
 

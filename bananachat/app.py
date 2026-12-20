@@ -148,7 +148,6 @@ def create_app(config: Config | None = None, *, testing: bool = False) -> Flask:
     from bananachat.web import register_blueprints
     from bananachat.services import housekeeping  # noqa: F401  (registers core background jobs)
     from bananachat.services import limits  # noqa: F401  (registers the limit jobs)
-    from bananachat.services import community  # noqa: F401  (registers the community-consent job)
     from bananachat.services import subscription_extension, subscription_pool
     subscription_extension.configure(app)
     subscription_pool.ensure_registered()
@@ -372,9 +371,7 @@ def _install_template_helpers(app: Flask) -> None:
             "js_strings": browser_catalog(language),
             "csp_nonce": getattr(g, "csp_nonce", ""),
             "prefs": prefs,
-            "bm_mode": users.bm_mode(user, settings),
-            "bm_mode_switchable": users.bm_mode_switchable(user, settings),
-            "easter_eggs": users.easter_eggs(prefs, settings),
+            "easter_eggs": users.easter_eggs(settings),
             "banana_eggs": easter_egg_views.page_config(settings, user, prefs, language),
             "theme": theme,
             "palette": palette,

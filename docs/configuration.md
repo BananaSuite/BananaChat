@@ -21,7 +21,7 @@ out-of-range value stops the start with an error naming the variable.
 Booleans accept `1/0`, `true/false`, `yes/no` and `on/off`.
 
 Settings that administrators change in the browser (site name, sign-up,
-maintenance mode, theme, quotas, access policies, the music programme) are
+maintenance mode, theme, quotas, access policies) are
 stored in the database, not here. Maintenance mode and model-server outages
 do not close the site: users can sign in and read their chats. Maintenance
 pauses new answers. While the local model server is down, hosted models keep
@@ -100,10 +100,6 @@ Usage limits have no environment variables: administrators set them in
   everyone, for one service, all services or one model, for 1 hour, 24 hours,
   7 days, until a date, or forever. Unlimited use for every service also lifts
   the models' own limits; other grants for services leave them alone.
-* **Music programme** - Admin → Music can offer participants a token multiplier
-  or fixed extra tokens. Fixed bonuses for the five-hour and weekly allowances
-  can be set independently. An unset weekly bonus is seven times the
-  five-hour bonus.
 * **Requests** - users ask for more tokens per 5 hours or per week, a higher
   request rate (one of their rules), a temporary increase, or a higher
   reasoning effort. 5-hour requests (and weekly ones, when an amount is set)
@@ -217,7 +213,7 @@ with a key derived from the server's secret key).
 | `BC_HTTP_THREADS` | `16` | Threads per Gunicorn process (8–64). Four of them are always kept free of generating requests so health checks and pages stay responsive; the rest bound how many answers one process streams at once. `BC_WORKERS` sets the number of processes (default 2). |
 | `BC_DOWNLOAD_THREADS` | `8` | Threads per process, on top of `BC_HTTP_THREADS`, for large responses (files, attachments, exports, chat downloads, pages over 64 KB), which hold a thread for as long as their reader takes. At most this many are written at once per process (503 with Retry-After beyond), at most a quarter of them for one person or address (429). A worker's job over 64 KB takes one (or a long-request place when none is left) before it is claimed, one per worker at a time. |
 | `BC_WRITE_TIMEOUT` | `120` | Seconds a response may wait for a client that stopped reading it (0–3600, `0` waits forever) before Gunicorn gives up and frees the thread. Answers never wait for the client: a streamed chat, API, playground or image answer keeps generating, ends at `BC_GENERATION_TIMEOUT` and frees its inference place whether or not anyone reads it. |
-| `BC_BODY_STALL_TIMEOUT` | `20` | Seconds a request body may stop arriving (0–600, `0` turns both body limits off) before the request ends with `408` and its server thread is freed. A client sending a body very slowly otherwise holds a thread (AUDIT.md LC1-1). |
+| `BC_BODY_STALL_TIMEOUT` | `20` | Seconds a request body may stop arriving (0–600, `0` turns both body limits off) before the request ends with `408` and its server thread is freed. A client sending a body very slowly otherwise holds a thread. |
 | `BC_BODY_MIN_KBPS` | `32` | Slowest accepted upload speed in KB/s (0–100000, `0` allows any speed): a body may take 10 seconds plus its size at this speed in total (a body of unknown length, 2 minutes). The generated Caddyfile's `read_body 2m` still applies on top. |
 | `BC_INFERENCE_OUTAGE_MODE` | `shutdown` | For a remote Ollama that stops answering: `shutdown` keeps the site up with a banner and pauses sending until it is back; `fallback` switches to `BC_INFERENCE_FALLBACK_URL` and shows an informational banner. `fallback` without a fallback URL is reported and runs as `shutdown`. |
 | `BC_INFERENCE_FALLBACK_URL` | empty | Backend used in `fallback` mode: an `http(s)` URL you choose explicitly (there is no default, so a web server never falls back to whatever listens on its own port 11434). Only chat and model lists use it; model downloads and deletions always go to `BC_OLLAMA_URL`. |

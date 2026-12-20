@@ -9,12 +9,12 @@ import pytest
 
 from tests.app.conftest import TEST_CSRF, Browser, csrf_from
 
-FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "legacy_v4.sql"
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "bananachat_1.8.0.sql"
 LEGACY_TOKEN = "bc-emci_AwPxusYFfYl15DHrI1GlcsgJeSOMkBJJYYYfmZLXDv4tuqhqg"
 
 
 def legacy_instance(tmp_path):
-    """An instance directory holding a database written by the code from before the rewrite."""
+    """An instance directory holding a database written by BananaChat 1.8.0 (schema version 29)."""
     instance = tmp_path / "legacy"
     instance.mkdir()
     database = instance / "bananachat.db"
@@ -81,8 +81,9 @@ def test_previous_release_database_upgrades_in_place(tmp_path, make_app):
     with app.app_context():
         assert db.schema_version() == db.SCHEMA_VERSION
         settings = db.one("SELECT * FROM site_settings")
-        assert settings["site_name"] == "BananaChat"  # was "BananaAI"
-        assert settings["chat_rpm"] == 20 and settings["warning_banner_message"] == "Heads up"
+        assert settings["site_name"] == "BananaChat" and settings["warning_banner_message"] == "Heads up"
+        assert "chat_rpm" not in settings.keys() and "music_enabled" not in settings.keys()
+        assert not db.scalar("SELECT 1 FROM sqlite_master WHERE name='music_tracks'")
         assert db.scalar("SELECT COUNT(*) FROM chat_messages WHERE created_at LIKE '%T%'") == 0
         indexes = {row["name"] for row in db.query("PRAGMA index_list(credit_ledger)")}
         assert "idx_credit_ledger_user_date" in indexes
@@ -97,33 +98,6 @@ def test_previous_release_database_upgrades_in_place(tmp_path, make_app):
     alice.login("alice", "alice-password-1")
 
 
-def test_custom_site_names_are_not_renamed(tmp_path, make_app):
-    instance = legacy_instance(tmp_path)
-    connection = sqlite3.connect(instance / "bananachat.db")
-    connection.execute("UPDATE site_settings SET site_name='Banana AI Lab'")
-    connection.commit()
-    connection.close()
-    from bananachat import db
-
-    app = make_app(setup=False, INSTANCE_DIR=str(instance))
-    with app.app_context():
-        assert db.scalar("SELECT site_name FROM site_settings") == "Banana AI Lab"
-
-
-@pytest.mark.parametrize("legacy_name", ["BananaAI", "banana ai", " Banana-AI "])
-def test_every_spelling_of_the_former_name_is_renamed(tmp_path, make_app, legacy_name):
-    instance = legacy_instance(tmp_path)
-    connection = sqlite3.connect(instance / "bananachat.db")
-    connection.execute("UPDATE site_settings SET site_name=?", (legacy_name,))
-    connection.commit()
-    connection.close()
-    from bananachat import db
-
-    app = make_app(setup=False, INSTANCE_DIR=str(instance))
-    with app.app_context():
-        assert db.scalar("SELECT site_name FROM site_settings") == "BananaChat"
-
-
 def test_newer_database_is_refused(tmp_path, make_app):
     from bananachat import db
 
@@ -132,6 +106,17 @@ def test_newer_database_is_refused(tmp_path, make_app):
     connection.execute(f"PRAGMA user_version={db.SCHEMA_VERSION + 1}")
     connection.close()
     with pytest.raises(sqlite3.OperationalError):
+        make_app(setup=False, INSTANCE_DIR=str(instance))
+
+
+def test_older_database_is_refused(tmp_path, make_app):
+    from bananachat import db
+
+    instance = legacy_instance(tmp_path)
+    connection = sqlite3.connect(instance / "bananachat.db")
+    connection.execute(f"PRAGMA user_version={db.BASELINE - 1}")
+    connection.close()
+    with pytest.raises(sqlite3.OperationalError, match="Run 1.8.0 once first"):
         make_app(setup=False, INSTANCE_DIR=str(instance))
 
 
@@ -594,18 +579,6 @@ def test_approving_access_replaces_an_expired_allowlist_entry(app, make_user):
                                            confirmed_safe=True, confirmed_logging=True)
         access.resolve_request(request_id, None, True)
         assert "allowlist" in access.user_memberships(user["id"])[("uncensored", 0)]
-
-
-def test_music_bonus_accepts_zero(app, make_user):
-    from bananachat.db import credits, settings
-
-    user = make_user("fay")
-    with app.app_context():
-        settings.update(music_enabled=1, music_bonus_mode="fixed", music_bonus_fixed_tokens=0,
-                        music_bonus_fixed_slow_tokens=0)
-        from bananachat import db
-        db.execute("UPDATE users SET music_opted_in=1 WHERE id=?", (user["id"],))
-        assert credits.music_bonus(user["id"]) == ("fixed", 0.0, 0.0)
 
 
 def test_usage_counts_the_open_window_only(app, make_user):

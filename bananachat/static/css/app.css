@@ -318,10 +318,7 @@ main:has(.page-header-save) :is([id], .settings-panel) { scroll-margin-top: calc
 .menu-panel .danger { color: var(--danger); }
 .menu-panel .danger svg { color: currentColor; }
 .menu-panel .danger:hover { background: var(--danger-bg); }
-/* The current choice: a check at the end of the row, like the model picker (aria-current carries the state). */
-.menu-check { display: inline-flex; margin-inline-start: auto; color: var(--text); }
 .menu-panel hr { margin: .25rem -.25rem; }
-.menu-panel .menu-label { padding: .375rem .5rem .1875rem; font: var(--label); letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--text-faint); }
 /* Who is signed in, at the top of the account menu: a link to the account page. */
 .menu-panel .menu-identity { display: flex; align-items: center; gap: .625rem; padding: .5rem .5rem .625rem; min-height: 0; }
 .menu-identity .avatar { width: 1.75rem; height: 1.75rem; }
@@ -445,11 +442,6 @@ fieldset.settings-section > legend { width: 100%; padding: 0; }
 .segmented button[aria-pressed="true"], .segmented label:has(input:checked) {
   background: var(--surface-3); color: var(--heading);
   box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-/* .segmented-fill: on phones the options share the full width evenly instead of wrapping one under the other. */
-@media (max-width: 640px) {
-  .segmented.segmented-fill { display: flex; flex-wrap: nowrap; width: 100%; }
-  .segmented.segmented-fill > label { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; }
 }
 @supports not selector(:has(*)) {
   .segmented input:checked + span { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
@@ -826,8 +818,3 @@ body.highlight-2 .prose :is(h1, h2, h3, h4) { color: var(--primary-text); border
   .topbar, .site-footer, .toasts { display: none !important; }
   body { background: #fff; color: #000; }
 }
-
-/* BM mode (the easy mode): a simpler interface. Advanced controls and extra pages are hidden; the chat sends
-   no reasoning effort or sampling settings (static/js/chat.js), so the defaults apply. */
-.bm-mode .bm-hide { display: none !important; }
-.bm-mode .composer-box { padding-block: .35rem; }

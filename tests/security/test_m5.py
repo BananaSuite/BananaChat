@@ -1,4 +1,4 @@
-"""Regression tests for the core, administration and account findings of the full re-audit (AUDIT.md, MC1-*)."""
+"""Regression tests for the core, administration and account findings of the full re-audit (MC1-*)."""
 
 from __future__ import annotations
 

@@ -78,7 +78,7 @@ def prepare(instance: Path, ollama_url: str):
         with db.transaction():
             admin = users.create("admin", security.hash_password("admin-password"), role="admin")
             user = users.create("reader", security.hash_password("reader-password"))
-            settings.update(setup_done=1, api_rpm=0, default_daily_credits=1_000_000)
+            settings.update(setup_done=1)
         ollama.sync_catalog()
         for model in catalog.list_models():
             catalog.set_rollout(model["id"], True)

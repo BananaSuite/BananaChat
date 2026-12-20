@@ -145,8 +145,8 @@ allowance**, counted in tokens (prompt plus completion).
   model ×3 spends the allowance three times as fast). Some models do not count
   towards the allowance at all and have limits of their own instead; model
   limits count the model's tokens in every service (API, chat and agents).
-* The numbers can grow with the account's tier, a dynamic adjustment to demand,
-  the music-programme bonus and grants from an administrator; the developer page
+* The numbers can grow with the account's tier, a dynamic adjustment to demand
+  and grants from an administrator; the developer page
   shows the current figures and why. Administrators are not limited.
 
 A request is refused before it starts when no tokens remain, and again when it

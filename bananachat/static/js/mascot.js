@@ -1,13 +1,8 @@
-// The mascot in place of the top bar logo (partials/mascot.html, css/mascot.css): it hops on every click;
-// enough clicks in a row put its sunglasses on, kept in this browser, and as many again take them off.
-// Each of these easter eggs can be switched off for the site (Administration → Settings) and by each person
-// (Appearance): the button's data-mascot-motion and -shades say which are on, read at every use so the
-// customise page can change them live. The eggs typed on the keyboard (the Konami code's shower and the
-// others an administrator adds) are BananaSuite's shared banana-eggs.js, not part of the mascot.
+// The sunglasses easter egg (partials/mascot.html, css/mascot.css): the banana hops on every click, and enough
+// clicks in a row put sunglasses on it, kept in this browser; as many again take them off. data-mascot-shades="0"
+// switches the egg off. Key sequences such as the Konami code are banana-eggs.js's, not this script's.
 //
-// Ported from BananaWiki mascot a4d2870e4ed4 (bananawiki/core/mascot.py and bananawiki/core/static/mascot/
-// in that tree). When those change, BananaWiki's scripts/make_icons.py fails until the change is ported here
-// and recorded with its --ported option.
+// Ported from BananaWiki (bananawiki/core/mascot.py and bananawiki/core/static/mascot/ in that tree).
 import { t, toast } from "./core.js";
 
 const STORE_KEY = "bananachat.mascot.shades";
@@ -76,13 +71,13 @@ function initMascot(button, sprite) {
 
   button.addEventListener("click", () => {
     if (!on(button, "mascotShades")) {
-      if (on(button, "mascotMotion")) replay("mascot--hop", 450);
+      replay("mascot--hop", 450);
       return;
     }
     clicks += 1;
     // Past half way, the hop gets higher.
     if (clicks * 2 >= needed) button.classList.add("mascot--eager");
-    if (on(button, "mascotMotion")) replay("mascot--hop", 450);
+    replay("mascot--hop", 450);
     if (clicks < needed) return;
     const wearing = !sprite.classList.contains("mascot-sprite--shades");
     remember(wearing);

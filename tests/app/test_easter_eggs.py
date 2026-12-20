@@ -22,7 +22,7 @@ PARTY = {"id": "party", "keys": ["p", "a", "r", "t", "y"], "sprite": {"type": "e
 
 def _mascot(html: str) -> dict:
     tag = re.search(r"<button[^>]*data-mascot[^>]*>", html).group(0)
-    return {name: value for name, value in re.findall(r'data-mascot-(motion|shades)="(\d)"', tag)}
+    return {name: value for name, value in re.findall(r'data-mascot-(shades)="(\d)"', tag)}
 
 
 def _eggs(html: str) -> dict | None:
@@ -56,7 +56,7 @@ def _settings_form(**extra):
     from bananachat.db import settings as site_settings
 
     form = {"site_name": "Test Chat", "signup_mode": "invite", "default_theme_mode": "dark",
-            "easter_eggs_present": "1", "easter_mascot_motion": "on", **extra}
+            "easter_eggs_present": "1", **extra}
     for prefix, palette in (("", site_settings.DARK_PALETTE), ("light_", site_settings.LIGHT_PALETTE)):
         form.update({f"{prefix}{key}_color": value for key, value in palette.items()})
     return form
@@ -74,7 +74,7 @@ def _query(app, sql, params=()):
 def test_every_easter_egg_is_on_by_default(app, make_user):
     make_user("ann")
     page = _signed_in(app, "ann").get("/customize").get_data(as_text=True)
-    assert _mascot(page) == {"motion": "1", "shades": "1"}
+    assert _mascot(page) == {"shades": "1"}
     config = _eggs(page)
     assert [egg["id"] for egg in config["eggs"]] == ["konami"]
     assert config["eggs"][0]["keys"] == KONAMI and config["eggs"][0]["sprite"] == {"type": "mascot"}
@@ -92,28 +92,6 @@ def test_every_easter_egg_is_on_by_default(app, make_user):
 def test_visitors_get_the_eggs_without_a_token(client):
     config = _eggs(client.get("/login").get_data(as_text=True))
     assert config["signedIn"] is False and config["csrf"] is None and config["eggs"]
-
-
-def test_the_site_and_each_person_switch_them_off(app, make_user):
-    from bananachat.i18n import translate
-
-    make_user("ben")
-    browser = _signed_in(app, "ben")
-    saved = browser.post_json("/api/preferences", {"egg_mascot_shades": False}).get_json()["preferences"]
-    assert saved["egg_mascot_shades"] is False and saved["egg_konami"] is True
-    page = browser.get("/customize").get_data(as_text=True)
-    assert _mascot(page) == {"motion": "1", "shades": "0"} and _eggs(page) is not None
-    # The person's Konami switch now turns every keyboard egg off: no egg list at all.
-    browser.post_json("/api/preferences", {"egg_konami": False})
-    assert _eggs(browser.get("/customize").get_data(as_text=True)) is None
-    browser.post_json("/api/preferences", {"egg_konami": True})
-    _settings(app, easter_konami=0, easter_mascot_motion=0)
-    page = browser.get("/customize").get_data(as_text=True)
-    assert _mascot(page) == {"motion": "0", "shades": "0"} and _eggs(page) is None
-    # What the site turned off cannot be switched on in Customise, and says why.
-    language = re.search(r'<html lang="([a-z]+)"', page).group(1)
-    assert re.search(r'<input type="checkbox" name="egg_konami"[^>]*disabled', page)
-    assert translate(language, "customize.egg_site_off") in page
 
 
 def test_less_motion_and_the_stored_list_reach_the_page(app, make_user):
@@ -169,9 +147,6 @@ def test_only_eggs_on_offer_can_be_found(app, make_user):
     _store(app, [PARTY, {"id": "hidden", "enabled": False, "keys": ["h", "i"]}])
     for egg_id in ("konami", "hidden", "nope", "PARTY"):  # gone with the stored list, disabled, unknown, not an id
         assert browser.post_json(f"/api/easter-eggs/{egg_id}/found").status_code == 404, egg_id
-    browser.post_json("/api/preferences", {"egg_konami": False})
-    assert browser.post_json("/api/easter-eggs/party/found").status_code == 404  # turned off by the person
-    browser.post_json("/api/preferences", {"egg_konami": True})
     _settings(app, easter_konami=0)
     assert browser.post_json("/api/easter-eggs/party/found").status_code == 404  # the site's switch
     _settings(app, easter_konami=1)
@@ -225,7 +200,7 @@ def test_administrators_choose_the_easter_eggs_the_site_offers(app):
     assert admin.post("/admin/settings", _settings_form()).status_code == 302
     with app.app_context():
         values = site_settings.get()
-    assert (values["easter_mascot_motion"], values["easter_mascot_shades"], values["easter_konami"]) == (1, 0, 0)
+    assert (values["easter_mascot_shades"], values["easter_konami"]) == (0, 0)
     assert values["easter_egg_configs"] is None  # the editor did not post: the default egg stays
     # A cached form without the easter egg fields changes none of them.
     form = _settings_form(easter_konami="on")
@@ -328,33 +303,3 @@ def _konami(page):
     page.locator("h1").click()  # focus the page, not a form field
     for key in KONAMI:
         page.keyboard.press(key)
-
-
-def test_easter_eggs_switch_off_in_the_browser(customise_page):
-    page = customise_page
-    with page.expect_response("**/api/easter-eggs/konami/found") as found:
-        _konami(page)
-    assert found.value.json() == {"ok": True, "new": True}
-    page.wait_for_selector(".banana-eggs-item", state="attached", timeout=3000)
-    for _ in range(11):
-        page.click("[data-mascot]")
-    assert page.evaluate("() => document.querySelector('.mascot-sprite').classList.contains('mascot-sprite--shades')")
-
-    # Off in Customise: the sunglasses come off at once; the keyboard eggs from the next page on.
-    # Easter eggs is one of the folded sections under Advanced.
-    page.locator("#easter-eggs > summary").click()
-    page.locator('label:has(input[name="egg_konami"])').click()
-    page.locator('label:has(input[name="egg_mascot_shades"])').click()
-    page.wait_for_function("() => !document.querySelector('.mascot-sprite').classList.contains('mascot-sprite--shades')")
-    page.wait_for_selector("#save-status.is-saved", timeout=5000)
-    page.reload()
-    page.wait_for_selector("#easter-eggs")
-    assert page.locator("head script#banana-eggs").count() == 0
-    page.wait_for_selector(".banana-eggs-item", state="detached", timeout=8000)
-    _konami(page)
-    page.wait_for_timeout(500)
-    assert page.locator(".banana-eggs-item").count() == 0
-    for _ in range(11):
-        page.click("[data-mascot]")
-    assert not page.evaluate(
-        "() => document.querySelector('.mascot-sprite').classList.contains('mascot-sprite--shades')")

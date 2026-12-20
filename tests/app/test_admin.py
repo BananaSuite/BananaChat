@@ -395,7 +395,7 @@ def test_quota_settings_are_validated(app, admin):
         assert "must be" in response.get_data(as_text=True), field
     admin.post("/admin/quotas", {**base, "quota_auto_approve_enabled": "1", "quota_auto_approve_max_tokens": "60k"})
     row = _one(app, "SELECT * FROM site_settings")
-    assert row["slow_credits_enabled"] == 0 and row["quota_auto_approve_max_tokens"] == 60_000
+    assert "slow_credits_enabled" not in row and row["quota_auto_approve_max_tokens"] == 60_000
     assert row["quota_auto_approve_enabled"] == 1
 
 

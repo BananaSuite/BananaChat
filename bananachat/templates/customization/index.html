@@ -40,14 +40,6 @@
             </select>
           </div>
         </div>
-        <div class="motion-preference">
-          <label class="switch">
-            <input type="checkbox" name="bm_mode" value="1"{% if bm_mode %} checked{% endif %}{% if not bm_mode_switchable %} disabled{% endif %} aria-describedby="bm-mode-hint">
-            <span class="track" aria-hidden="true"></span>
-            <span>{{ t("customize.bm_mode") }}</span>
-          </label>
-          <p class="hint mt-0" id="bm-mode-hint">{{ t("customize.bm_mode_hint") }}{% if not bm_mode_switchable %} {{ t("customize.bm_mode_everyone") if settings.bm_mode_global else t("customize.bm_mode_admin_only") }}{% endif %}</p>
-        </div>
       </section>
 
       <section class="settings-section stack" id="reading" aria-labelledby="reading-title">
@@ -162,25 +154,7 @@
           </div>
         </details>
 
-        <details class="customize-extra" id="easter-eggs">
-          <summary><span id="easter-eggs-title">{{ t("customize.eggs") }}</span>{{ icon("chevron-down") }}</summary>
-          <div class="customize-extra-body stack">
-            <div class="preference-grid">
-              {% for egg in ["mascot_motion", "mascot_shades", "konami"] %}
-              {%- set offered = settings.get("easter_" ~ egg, 1) %}
-              <div class="motion-preference">
-                <label class="switch">
-                  <input type="checkbox" name="egg_{{ egg }}" value="1"{% if prefs["egg_" ~ egg] %} checked{% endif %}{% if not offered %} disabled aria-describedby="egg-{{ egg }}-hint"{% endif %}>
-                  <span class="track" aria-hidden="true"></span>
-                  <span>{{ t("customize.egg_" ~ egg) }}</span>
-                </label>
-                {% if not offered %}<p class="hint mt-0" id="egg-{{ egg }}-hint">{{ t("customize.egg_site_off") }}</p>{% endif %}
-              </div>
-              {% endfor %}
-            </div>
-            <p class="mb-0"><a href="{{ url_for('easter_eggs.index') }}">{{ t("eggs.page_link") }}</a></p>
-          </div>
-        </details>
+        <p class="hint mb-0"><a href="{{ url_for('easter_eggs.index') }}">{{ t("eggs.page_link") }}</a></p>
       </section>
     </form>
   </div>

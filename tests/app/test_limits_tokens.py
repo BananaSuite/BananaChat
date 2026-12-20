@@ -108,14 +108,6 @@ def _reasoning(model_id, levels='["low", "medium", "high"]'):
     return db.one("SELECT * FROM ai_models WHERE id=?", (model_id,))
 
 
-def _legacy_user(connection, user_id: str, username: str) -> None:
-    """Another account in the legacy fixture database, copied from its user."""
-    connection.execute("CREATE TEMP TABLE copy AS SELECT * FROM users WHERE id='4lttj861'")
-    connection.execute("UPDATE copy SET id=?, username=?", (user_id, username))
-    connection.execute("INSERT INTO users SELECT * FROM copy")
-    connection.execute("DROP TABLE copy")
-
-
 # ----- formatting ----------------------------------------------------------------------------------
 
 def test_token_amounts_are_friendly_in_english_and_italian():
@@ -143,15 +135,6 @@ def test_durations_cover_hours_for_the_token_headers():
 
 # ----- migration ----------------------------------------------------------------------------------
 
-def test_rate_rules_from_per_second_rates():
-    from bananachat.db.migrations.v9_limits_tokens import rule
-
-    assert rule(1.0, 10) == {"requests": 1, "per": "second", "burst": 10}
-    assert rule(0.3333, 3) == {"requests": 20, "per": "minute", "burst": 3}
-    assert rule(0.05, 1) == {"requests": 3, "per": "minute", "burst": 1}
-    assert rule(1 / 3600, 2) == {"requests": 1, "per": "hour", "burst": 2}
-    assert rule(0.001, 3) == {"requests": 86, "per": "day", "burst": 3}
-
 
 def test_the_upgrade_from_the_previous_release_converts_credits_to_tokens(tmp_path, make_app):
     from bananachat import db
@@ -174,83 +157,6 @@ def test_the_upgrade_from_the_previous_release_converts_credits_to_tokens(tmp_pa
         assert db.scalar("SELECT daily_credits FROM user_limit_overrides WHERE user_id='4lttj861'") == 40
         assert db.scalar("SELECT effort_default_level FROM site_settings") == "medium"
         assert db.integrity_check() == "ok"
-
-
-def test_version_9_converts_a_database_of_this_release_forward(tmp_path):
-    from bananachat.db.migrations import APPLICATION_ID, MIGRATIONS
-    from sqlite_migrations import apply_migrations
-
-    path = tmp_path / "v8.db"
-    with closing(sqlite3.connect(path)) as conn:
-        conn.isolation_level = None
-        conn.execute("PRAGMA foreign_keys=OFF")
-        apply_migrations(conn, APPLICATION_ID, MIGRATIONS[:8])
-        conn.execute("INSERT INTO users (id, username, password) VALUES ('u1', 'uma', 'x')")
-        conn.execute("INSERT INTO ai_models (ollama_name, display_name) VALUES ('big:70b', 'Big')")
-        conn.execute("UPDATE limit_policy SET config=? WHERE pool='api'", (json.dumps(
-            {"rate": {"enabled": True, "per_second": 0.5, "burst": 4, "dynamic": True},
-             "daily": {"enabled": True, "credits": 12, "slow_credits": 3, "dynamic": False, "auto_tiers": True},
-             "weekly": {"enabled": True, "credits": 60, "dynamic": False, "auto_tiers": False}}),))
-        conn.execute("INSERT INTO user_limit_overrides (user_id, pool, rate_per_second, rate_burst, daily_credits, "
-                     "weekly_credits) VALUES ('u1', 'api', 2.0, 8, 25, 100)")
-        conn.execute("INSERT INTO limit_grants (user_id, pool, scope, kind, amount, starts_at) VALUES "
-                     "('u1', 'api', 'daily', 'extra', 5, '2026-01-01 00:00:00'), "
-                     "('u1', 'api', 'rate', 'extra', 0.5, '2026-01-01 00:00:00'), "
-                     "(NULL, NULL, NULL, 'multiplier', 2, '2026-01-01 00:00:00')")
-        conn.execute("INSERT INTO quota_requests (user_id, kind, pool, new_credits, new_slow_credits, reason, "
-                     "duration_type, status) VALUES ('u1', 'daily', 'api', 40, 5, 'more please', 'permanent', "
-                     "'pending')")
-        conn.execute("UPDATE site_settings SET quota_auto_approve_max_credits=20, music_bonus_fixed_credits=7")
-        apply_migrations(conn, APPLICATION_ID, MIGRATIONS)
-        conn.row_factory = sqlite3.Row
-        policy = json.loads(conn.execute("SELECT config FROM limit_policy WHERE pool='api'").fetchone()[0])
-        assert policy["version"] == 3
-        assert policy["rate"] == {"enabled": True, "rules": [{"requests": 30, "per": "minute", "burst": 4}],
-                                  "dynamic": True}
-        assert policy["window"] == {"enabled": True, "tokens": 15_000, "dynamic": False,
-                                    "auto_tiers": True}
-        assert policy["weekly"]["tokens"] == 60_000 and policy["weekly"]["enabled"]
-        override = conn.execute("SELECT * FROM user_limit_overrides").fetchone()
-        assert json.loads(override["rate_rules"]) == [{"requests": 2, "per": "second", "burst": 8}]
-        assert (override["window_tokens"], override["weekly_tokens"]) == (28_000, 100_000)  # inherited 3k is active
-        grants = {row["id"]: dict(row) for row in conn.execute("SELECT * FROM limit_grants")}
-        assert (grants[1]["scope"], grants[1]["amount"]) == ("window", 5000)
-        assert (grants[2]["kind"], grants[2]["amount"]) == ("multiplier", 2.0)  # (0.5 + 0.5) / 0.5
-        assert grants[3]["model_id"] is None and grants[3]["kind"] == "multiplier"
-        request = conn.execute("SELECT * FROM quota_requests").fetchone()
-        assert (request["kind"], request["new_tokens"], request["new_slow_tokens"]) == ("window", 45_000, 0)
-        settings = conn.execute("SELECT * FROM site_settings").fetchone()
-        assert settings["quota_auto_approve_max_tokens"] == 20_000 and settings["music_bonus_fixed_tokens"] == 22_000
-        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
-        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-
-
-def test_quotas_raised_by_automatic_approval_survive_the_upgrade_from_credits(tmp_path, make_app):
-    """The credit system approved requests automatically with ``updated_by=NULL``; those raises are kept."""
-    from bananachat.db import credits, limits
-
-    instance = legacy_instance(tmp_path)
-    connection = sqlite3.connect(instance / "bananachat.db")
-    _legacy_user(connection, "bob00001", "bob")
-    _legacy_user(connection, "carol001", "carol")
-    connection.execute("INSERT INTO user_quota (user_id, daily_credits, daily_slow_credits, updated_at, updated_by) "
-                       "VALUES ('bob00001', 60, 20, '2026-09-28T18:30:00+00:00', NULL)")
-    connection.execute("INSERT INTO quota_requests (user_id, new_credits, new_slow_credits, reason, status, "
-                       "resolution_source, created_at, resolved_at) VALUES ('bob00001', 60, 20, 'More please', "
-                       "'approved', 'automatic', '2026-09-28T18:30:00+00:00', '2026-09-28T18:30:00+00:00')")
-    # A row created on first use with the site default and never raised: not a custom quota.
-    connection.execute("INSERT INTO user_quota (user_id, daily_credits, daily_slow_credits, updated_by) "
-                       "VALUES ('carol001', 30, 15, NULL)")
-    connection.commit()
-    connection.close()
-
-    app = make_app(setup=False, INSTANCE_DIR=str(instance))
-    with app.app_context():
-        override = limits.get_override("bob00001", "api")
-        assert override is not None and override.window_tokens == 80_000
-        assert credits.get_quota("bob00001") == (80_000, 0)
-        assert limits.get_override("carol001", "api") is None
-        assert limits.get_override("4lttj861", "api").window_tokens == 50_000
 
 
 # ----- policies and request-rate rules -------------------------------------------------------------

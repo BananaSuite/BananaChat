@@ -407,19 +407,6 @@ def test_an_api_request_for_a_model_that_vanished_gets_model_not_found(app, fake
         assert error["message"] == "The model 'qwen3:4b' is no longer available on the model server."
 
 
-def test_the_download_claim_migration_can_run_again(tmp_path):
-    import importlib
-    import sqlite3
-
-    v12 = importlib.import_module("bananachat.db.migrations.v12_pull_claims")
-    connection = sqlite3.connect(tmp_path / "claims.db")
-    connection.execute("CREATE TABLE model_pull_jobs (id INTEGER PRIMARY KEY, status TEXT)")
-    v12.upgrade(connection)
-    v12.upgrade(connection)
-    assert "claim_token" in [row[1] for row in connection.execute("PRAGMA table_info(model_pull_jobs)")]
-    connection.close()
-
-
 def test_administrators_still_see_unreviewed_models_in_their_pickers_marked_as_new(app, admin, fake_ollama,
                                                                                     make_user):
     import json

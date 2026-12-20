@@ -35,7 +35,6 @@
     "nav.images": "Images",
     "nav.developer": "API",
     "nav.admin": "Admin",
-    "nav.free_quota": "Free quota",
     "nav.account_menu": "Account menu",
     "nav.toggle_theme": "Switch between light and dark",
     "nav.account": "Account",
@@ -173,12 +172,10 @@
     "time.duration_hours": "{hours} h",
     "time.duration_hours_minutes": "{hours} h {minutes} min",
     "time.duration_minutes": "{minutes} min",
-    "nav.community": "Community",
     "customize.advanced": "Advanced",
     "status.local_outage_title": "Local model server unavailable",
     "status.local_outage_text": "Hosted models are still available. Choose one to keep chatting.",
-    "status.local_outage_text_public": "Hosted models are available. The local server is reconnecting.",
-    "nav.bm_mode": "BM mode (easy)"
+    "status.local_outage_text_public": "Hosted models are available. The local server is reconnecting."
   },
   "it": {
     "common.skip_to_content": "Vai al contenuto",
@@ -216,7 +213,6 @@
     "nav.images": "Immagini",
     "nav.developer": "API",
     "nav.admin": "Amministrazione",
-    "nav.free_quota": "Quota gratuita",
     "nav.account_menu": "Menu account",
     "nav.toggle_theme": "Passa tra chiaro e scuro",
     "nav.account": "Account",
@@ -354,12 +350,10 @@
     "time.duration_hours": "{hours} h",
     "time.duration_hours_minutes": "{hours} h {minutes} min",
     "time.duration_minutes": "{minutes} min",
-    "nav.community": "Community",
     "customize.advanced": "Avanzate",
     "status.local_outage_title": "Server dei modelli locali non disponibile",
     "status.local_outage_text": "I modelli esterni sono disponibili. Scegline uno per continuare.",
-    "status.local_outage_text_public": "I modelli esterni sono disponibili. Il server locale si sta riconnettendo.",
-    "nav.bm_mode": "Modalità BM (facile)"
+    "status.local_outage_text_public": "I modelli esterni sono disponibili. Il server locale si sta riconnettendo."
   },
   "de": {
     "common.skip_to_content": "Zum Inhalt springen",
@@ -397,7 +391,6 @@
     "nav.images": "Bilder",
     "nav.developer": "API",
     "nav.admin": "Verwaltung",
-    "nav.free_quota": "Kostenloses Kontingent",
     "nav.account_menu": "Kontomenü",
     "nav.toggle_theme": "Zwischen hell und dunkel wechseln",
     "nav.account": "Konto",
@@ -535,11 +528,9 @@
     "time.duration_hours": "{hours} Std.",
     "time.duration_hours_minutes": "{hours} Std. {minutes} Min.",
     "time.duration_minutes": "{minutes} Min.",
-    "nav.community": "Community",
     "customize.advanced": "Erweitert",
     "status.local_outage_title": "Lokaler Modellserver nicht verfügbar",
     "status.local_outage_text": "Gehostete Modelle sind weiterhin verfügbar. Wähle eines, um weiterzuchatten.",
-    "status.local_outage_text_public": "Gehostete Modelle sind verfügbar. Der lokale Server verbindet sich neu.",
-    "nav.bm_mode": "BM-Modus (einfach)"
+    "status.local_outage_text_public": "Gehostete Modelle sind verfügbar. Der lokale Server verbindet sich neu."
   }
 }

@@ -62,23 +62,43 @@ def schema_transaction(connection):
         connection.execute("PRAGMA foreign_keys=ON")
 
 
-def apply_migrations(connection, application_id, migrations):
-    """Apply pending migrations once, recording each version with its data."""
+def apply_migrations(connection, application_id, migrations, *, baseline=0, bootstrap=None):
+    """Bring the database to version ``baseline + len(migrations)``, recording each version with its data.
+
+    ``migrations[i]`` upgrades version ``baseline + i``. An empty database is created by *bootstrap*, which
+    builds the latest schema directly, when one is given. A database older than *baseline* was written by a
+    release whose upgrade steps are no longer shipped: it is refused.
+    """
     if connection.in_transaction:
         raise RuntimeError("Migrations must start outside an existing transaction.")
     actual_id = connection.execute("PRAGMA application_id").fetchone()[0]
     version = connection.execute("PRAGMA user_version").fetchone()[0]
+    latest = baseline + len(migrations)
     if actual_id not in (0, application_id):
         raise DatabaseUnavailable("This database belongs to a different BananaSuite application.")
-    if not 0 <= version <= len(migrations):
+    if not 0 <= version <= latest:
         raise DatabaseUnavailable(
             "This database requires newer application code. Restore a matching code/data "
             "backup to roll back; do not start older code against a newer schema."
         )
     if version and actual_id != application_id:
         raise DatabaseUnavailable("The database schema version has no matching application identity.")
-    for index in range(version, len(migrations)):
+    empty = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' LIMIT 1").fetchone() is None
+    if version == 0 and empty and bootstrap is not None:
         with schema_transaction(connection):
-            migrations[index](connection)
+            bootstrap(connection)
             connection.execute(f"PRAGMA application_id={int(application_id)}")
-            connection.execute(f"PRAGMA user_version={index + 1}")
+            connection.execute(f"PRAGMA user_version={latest}")
+        return
+    if version < baseline:
+        raise DatabaseUnavailable(
+            f"This database has schema version {version}; this release upgrades version {baseline} "
+            "(BananaChat 1.8.0) or newer. Run 1.8.0 once first: see \"Starting from a release before 1.8.0\" "
+            "in UPGRADING.md."
+        )
+    for target in range(version, latest):
+        with schema_transaction(connection):
+            migrations[target - baseline](connection)
+            connection.execute(f"PRAGMA application_id={int(application_id)}")
+            connection.execute(f"PRAGMA user_version={target + 1}")

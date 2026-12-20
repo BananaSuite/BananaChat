@@ -1,4 +1,4 @@
-"""Large request bodies are read only for callers the view serves (AUDIT.md F-1)."""
+"""Large request bodies are read only for callers the view serves (F-1)."""
 
 import io
 
@@ -36,40 +36,6 @@ def test_f_1_anonymous_bodies_are_refused_before_they_are_read(app, monkeypatch,
     anonymous = app.test_client()
     anonymous.post(url, data={field: (io.BytesIO(b"\0" * size), "x.bin")}, content_type="multipart/form-data")
     assert spooled["bytes"] < 2 * 1024 * 1024, "anonymous body spooled to a temporary file before CSRF refused it"
-
-
-def test_f_1_a_plain_user_gets_no_large_body_on_administration_uploads(app, make_user, monkeypatch):
-    from tests.app.fixtures import Browser
-
-    make_user("carol")
-    browser = Browser(app)
-    browser.login("carol")
-    spooled = _count_spool(monkeypatch)
-    response = browser.post("/admin/music/tracks", data={"track": (io.BytesIO(b"\0" * (45 * 1024 * 1024)), "x.mp3")},
-                            content_type="multipart/form-data")
-    assert response.status_code == 413 and spooled["bytes"] < 2 * 1024 * 1024
-
-
-def test_f_1_an_anonymous_form_field_is_not_buffered_at_the_views_size(app, monkeypatch):
-    """max_form_memory_size is raised to the view's limit too: a plain field of that size is buffered in RAM."""
-    from bananachat import security
-
-    seen = {}
-    original = security.check_csrf
-
-    def watching():
-        try:
-            original()
-        finally:
-            from flask import request
-            form = request.form
-            seen["field"] = len(form.get("blob", ""))
-
-    monkeypatch.setattr(security, "check_csrf", watching)
-    anonymous = app.test_client()
-    size = 45 * 1024 * 1024
-    response = anonymous.post("/admin/music/tracks", data={"blob": "a" * size}, content_type="multipart/form-data")
-    assert response.status_code == 413 and (seen.get("field") or 0) < 2 * 1024 * 1024
 
 
 def test_g_1_a_user_without_cloud_sessions_gets_no_large_body_on_their_views(app, make_user, monkeypatch):

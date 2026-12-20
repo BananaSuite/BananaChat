@@ -12,7 +12,7 @@ from test_managed_lifecycle import checkout, installed  # noqa: F401
 from banana_ops.files import read_json
 from banana_ops.legacy_import import restore_database, stage_database
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "legacy_v4.sql"
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "bananachat_1.8.0.sql"
 
 
 def _database(path, *, username="alice", busy=False):

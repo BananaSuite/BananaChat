@@ -1,4 +1,4 @@
-"""Workspaces kept for downloads never keep anyone else's task from starting (AUDIT.md U2-2)."""
+"""Workspaces kept for downloads never keep anyone else's task from starting (U2-2)."""
 
 from __future__ import annotations
 
